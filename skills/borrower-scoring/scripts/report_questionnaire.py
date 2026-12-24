@@ -263,9 +263,40 @@ def read_evidence_map(base, seed_hash):
     return fields, digest(content)
 
 
+def prepare_seed(raw):
+    candidate = deepcopy(raw)
+    candidate['publication_version'] = 1
+    # A saved financial calculation owns its classification.
+    if 'financial_receipt' in raw:
+        return candidate
+    sections = candidate.get('sections', {})
+    persons = candidate.get('persons', [])
+    if not isinstance(sections, dict) or not isinstance(persons, list):
+        return candidate  # The report schema validates malformed input.
+    financial = sections.get('financial', {})
+    if not isinstance(financial, dict) or 'kind' in financial:
+        return candidate
+    borrower_roles = {'borrower', 'заёмщик', 'заемщик'}
+    related_roles = borrower_roles | {'co_borrower', 'co-borrower', 'созаёмщик', 'созаемщик'}
+    borrowers = []
+    for person in persons:
+        if not isinstance(person, dict) or not isinstance(person.get('roles', []), list):
+            return candidate
+        roles = person.get('roles', [])
+        if not all(isinstance(role, str) for role in roles):
+            return candidate
+        roles = {role.casefold() for role in roles}
+        if roles & related_roles:
+            borrowers.append((person, roles))
+    if len(borrowers) == 1:
+        person, roles = borrowers[0]
+        if person.get('kind') == 'ip' and roles & borrower_roles:
+            candidate.setdefault('sections', {}).setdefault('financial', {})['kind'] = 'ip'
+    return candidate
+
+
 def questionnaire(raw, seed_hash, base, agreement, evidence_map, evidence_hash):
-    candidate = {**raw, 'publication_version': 1}
-    data = normalize(candidate, default_investor=True)
+    data = normalize(prepare_seed(raw), default_investor=True)
     approved = [check['path'] for check in (agreement or {}).get('checks', [])]
     result = {'questionnaire_version': VERSION, 'seed_sha256': seed_hash,
               'agreement_sha256': agreement_hash(base), 'evidence_sha256': evidence_hash, 'report_id': raw['report_id'],
@@ -512,8 +543,7 @@ def compile_report(raw, template, answers, base, agreement):
         supplied[row['id']] = row
     if supplied.keys() != questions.keys():
         fail('Пропущенные ответы: ' + ', '.join(sorted(questions.keys() - supplied.keys())))
-    result = deepcopy(raw)
-    result['publication_version'] = 1
+    result = prepare_seed(raw)
     for path, question in questions.items():
         fact = answer_fact(supplied[path], question, raw, base, agreement)
         set_slot(result, path, fact)

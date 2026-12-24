@@ -188,6 +188,35 @@ class VerifiedPublicationTests(unittest.TestCase):
                     ref.get_object = lambda: {**annotation, **changes}
                     check_private_pdf(pdf, config)
 
+    def test_escrow_ignores_pdf_reference_identity_but_checks_indirect_text(self):
+        from io import BytesIO
+        from pypdf import PdfReader, PdfWriter
+        from pypdf.generic import DictionaryObject, NameObject, RectangleObject, TextStringObject
+        from report_publication import check_private_pdf
+
+        writer = PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        writer.add_outline_item('Раздел', 0)
+        writer.add_metadata({'/Subject': 'Учебный протокол'})
+        writer.add_annotation(0, DictionaryObject({
+            NameObject('/Type'): NameObject('/Annot'),
+            NameObject('/Subtype'): NameObject('/Link'),
+            NameObject('/Rect'): RectangleObject([0, 0, 10, 10]),
+            NameObject('/A'): writer._add_object(DictionaryObject({
+                NameObject('/S'): NameObject('/URI'),
+                NameObject('/URI'): writer._add_object(TextStringObject('TEST%2FONLY')),
+            })),
+        }))
+        pdf_data = BytesIO()
+        writer.write(pdf_data)
+        reader = PdfReader(pdf_data)
+        check_private_pdf(reader, {'private_terms': [str(id(reader))]})
+
+        for term in ('test/only', 'раздел', 'учебныйпротокол'):
+            with self.subTest(term=term):
+                with self.assertRaisesRegex(ValueError, 'данные заказчика'):
+                    check_private_pdf(reader, {'private_terms': [term]})
+
     def test_escrow_requires_aliases_even_without_a_config(self):
         from report_publication import check_escrow
         with self.assertRaisesRegex(ValueError,'обезличенные'):

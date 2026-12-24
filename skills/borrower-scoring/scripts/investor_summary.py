@@ -6,7 +6,7 @@ import re
 from investor_end_data import (EXCLUSIONS, amount, complete_sum, datum, equals, estimates,
                                iso, month_range, shape, words)
 from investor_exposure import payments
-from investor_gallery import GRID, HEADER, _bound, _height, _paragraph
+from investor_gallery import GRID, HEADER, _bound, _height, _paragraph as draw_paragraph
 from investor_pdf import InvestorPages, day, known, show
 from render_report import A, BLUE, GRAY, INK, L, LIMIT, R, ReportError, number
 from report_schema import STATEMENTS
@@ -21,6 +21,12 @@ FACTORS = (
     ('implementation', 'Условия реализации проекта', 'стр. 2, 4'),
 )
 DARK, PALE = '#143854', '#E8F2FD'
+
+
+def _paragraph(p, text, x, top, width, size=11, bold=False, color=INK, right=False):
+    # Keep a rate and its percentage sign on the same line.
+    text = re.sub(r'(?<=\d) +(?=%)', '\u00a0', text)
+    return draw_paragraph(p, text, x, top, width, size, bold, color, right)
 
 
 def template():
@@ -402,8 +408,6 @@ def _flow_chart(p,flow,top):
 
 
 def _flow_totals(p,flow,top,size):
-    if not flow['rows'] and flow['gross'] is None and flow['out']['total'] is None:
-        return top
     cuts={key:complete_sum([row[key] for row in flow['rows']]) if flow['rows'] else None for key in EXCLUSIONS}
     other=complete_sum([cuts[key] for key in ('repayment','refund','bonus','other')])
     own=complete_sum([cuts[key] for key in ('own','cash')])
@@ -415,24 +419,29 @@ def _flow_totals(p,flow,top,size):
                                       ('Переводы на свои счета',outgoing['own_transfers']),('Налоги и сборы',outgoing['taxes']),
                                       ('Прочие списания',outgoing['other'])]),
     )
-    width=(A-27)/2
+    columns = [(label, total, [(name, value) for name, value in items if value is not None])
+               for label, total, items in pairs]
+    columns = [(label, total, items) for label, total, items in columns if total is not None or items]
+    if not columns:
+        return top
+    width = A if len(columns) == 1 else (A-27)/2
     p.lab('млн ₽',R,top+9,9,color=GRAY,right=True)
     top+=16
-    for i,(label,total,items) in enumerate(pairs):
+    end = top
+    for i,(label,total,items) in enumerate(columns):
         x=L+i*(width+27)
-        p.lab(label,x,top+12,12,True)
-        p.lab(_million(total),x+width,top+12,12,True,right=True)
-        p.rule(x,top+19,x+width,GRID,.65)
-        cursor=top+24
+        cursor = top
+        if total is not None:
+            p.lab(label,x,top+12,12,True)
+            p.lab(_million(total),x+width,top+12,12,True,right=True)
+            p.rule(x,top+19,x+width,GRID,.65)
+            cursor+=24
         for name,value in items:
             h=max(_height(p,name,width-75,size-1),_height(p,_million(value),69,size-1,True))
             _paragraph(p,name,x,cursor,width-75,size-1)
             _paragraph(p,_million(value),x+width-69,cursor,69,size-1,True,right=True)
             cursor+=h+4
-        if i==0:
-            end=cursor
-        else:
-            end=max(end,cursor)
+        end=max(end,cursor)
     return end
 
 
@@ -496,7 +505,8 @@ def _finance_content(p,model,size):
                 top+=_paragraph(p,text,L,top,A,size,False,GRAY)+4
     top=_statement_rows(p,top+3,size)
     flow=model['flow']
-    if finance.get('flow_intro') or flow['rows'] or flow['gross'] is not None:
+    if (finance.get('flow_intro') or flow['rows'] or flow['gross'] is not None
+            or flow['net'] is not None or any(value is not None for value in flow['out'].values())):
         hint=' / '.join(filter(None,(finance.get('accounts'), '–'.join(day(d.isoformat()) for d in (flow['start'],flow['end']))
                                      if flow['start'] and flow['end'] else None)))
         top=_section(p,'Откуда поступали деньги',top+10,hint)

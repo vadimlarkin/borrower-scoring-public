@@ -149,7 +149,7 @@ def build_current(data, base_dir, *, final=False, review=None):
               *investor_summary.titles(data, review))
     sections = [(key, title, '') for key, title in zip(KEYS, titles)]
     bookmarks = verify_sequence(p.pages, sections)
-    target_map = {0: investor_start24.TARGETS, 2: [('Карта и фототаблица объекта залога', 'album')]}
+    target_map = {0: investor_start24.TARGETS, 2: [(investor_exposure.gallery_link_title(review), 'album')]}
     expected = [(origin, key) for origin, pairs in target_map.items() for _, key in pairs]
     if [(i, target) for i, _, target in p.links] != expected:
         raise ReportError('Проверьте переходы с обложки и страницы залога')

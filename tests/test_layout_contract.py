@@ -80,6 +80,29 @@ class LayoutContractTests(unittest.TestCase):
         self.assertNotIn('Подтверждённые финансовые показатели не представлены.', finance)
         self.assertTrue(all('РАБОЧАЯ РЕДАКЦИЯ' in text for text in texts))
 
+    def test_financial_kind_inferred_only_from_unambiguous_ip_borrower(self):
+        self.raw['sections']['financial'] = {}
+        ip = self.raw['persons'][0]
+        ip.update(kind='ip', score=None, roles=['заёмщик'])
+        ip['checks'] = {}
+        original = deepcopy(self.raw)
+        from report_questionnaire import prepare_seed
+
+        self.assertEqual(normalize(self.raw)['sections']['financial']['kind'], 'company')
+        self.assertEqual(normalize(prepare_seed(self.raw))['sections']['financial']['kind'], 'ip')
+        self.assertEqual(self.raw, original)
+        self.raw['sections']['financial']['kind'] = 'company'
+        self.assertEqual(normalize(prepare_seed(self.raw))['sections']['financial']['kind'], 'company')
+        self.raw['sections']['financial'].pop('kind')
+        ip['roles'] = ['созаёмщик']
+        self.assertEqual(normalize(prepare_seed(self.raw))['sections']['financial']['kind'], 'company')
+        ip['roles'] = ['borrower']
+        self.raw['persons'][1]['roles'] = ['co-borrower']
+        self.assertEqual(normalize(prepare_seed(self.raw))['sections']['financial']['kind'], 'company')
+        self.raw['persons'][1]['roles'] = ['guarantor']
+        self.raw['financial_receipt'] = {'schema_version': 1, 'sha256': 'a' * 64}
+        self.assertNotIn('kind', prepare_seed(self.raw)['sections']['financial'])
+
     def test_missing_financial_evidence_has_no_empty_section_or_link(self):
         self.raw['properties'] = []
         self.raw['sections']['financial'] = {'kind': 'ip'}

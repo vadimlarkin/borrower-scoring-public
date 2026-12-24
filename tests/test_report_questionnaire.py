@@ -196,6 +196,21 @@ class ReportQuestionnaireTests(unittest.TestCase):
         self.assertEqual(self.agreement.read_bytes(), original_agreement)
         self.assertEqual(self.evidence_map.read_bytes(), original_evidence)
 
+    def test_implicit_ip_kind_is_preserved_in_compiled_input(self):
+        self.raw['persons'][0].update(kind='ip')
+        put(self.seed, self.raw)
+        self.template.unlink()
+        self.answers.unlink()
+        self.map_data['seed_sha256'] = digest(self.seed)
+        put(self.evidence_map, self.map_data)
+        self.create_questionnaire()
+        self.fill_answers()
+        seed_bytes = self.seed.read_bytes()
+        self.compile()
+        compiled = load(self.output)
+        self.assertEqual(compiled['sections']['financial']['kind'], 'ip')
+        self.assertEqual(self.seed.read_bytes(), seed_bytes)
+
     def test_failed_answer_cannot_replace_seed_or_previous_output(self):
         self.fill_answers()
         self.compile()

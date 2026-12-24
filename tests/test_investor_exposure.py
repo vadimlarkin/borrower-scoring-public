@@ -15,6 +15,9 @@ import investor_exposure as exposure
 from investor_pdf import InvestorPages
 from render_report import load_assets, ReportError
 
+RUBLE_UNIT = '₽'
+MILLION_RUB_UNIT = 'млн ₽'
+
 
 def monthly_dates(count, from_year=2026, from_month=1):
     return [date(from_year+(from_month-1+i)//12,(from_month-1+i)%12+1, 15).isoformat()
@@ -50,9 +53,9 @@ def recurring_loan():
     return raw
 
 
-def render(review):
-    p = InvestorPages({'title':'Учебный проект','subject':'Условный заёмщик','as_of':'2026-01-15','demo':True},
-                      load_assets())
+def render(review, data=None):
+    p = InvestorPages({'title':'Учебный проект','subject':'Условный заёмщик','as_of':'2026-01-15','demo':True,
+                       **(data or {})}, load_assets())
     p.report24 = True
     p.gaps = []
     exposure.render(p, review)
@@ -84,6 +87,47 @@ class ExposureTests(unittest.TestCase):
         self.assertAlmostEqual(points[date(2026,4,15)]['late']-points[date(2026,4,15)]['flat'], expected)
         self.assertEqual(sum(row['principal'] for row in exposure.payments(self.review)),Decimal(3000000))
 
+    def test_target_label_is_fixed_in_card_and_chart(self):
+        expected = 'Плановая выручка от проекта'
+        for labels in ({}, {'label': None, 'chart_label': None},
+                       {'label': 'План без земли', 'chart_label': 'Старая подпись графика'}):
+            with self.subTest(labels=labels):
+                raw = deepcopy(self.review)
+                raw['exposure']['valuation'] = dict(kind='target', value=4500000, **labels)
+                self.assertEqual(exposure.validate(raw), [])
+                p, pdf = render(raw)
+                self.assertFalse(p.gaps)
+                text = pdf.pages[0].extract_text()
+                self.assertEqual(text.count(expected), 2)
+                self.assertNotIn('План без земли', text)
+                self.assertNotIn('Старая подпись графика', text)
+                self.assertIn(f'4,50 {MILLION_RUB_UNIT}', text)
+                self.assertEqual(len(pdf.pages), 1)
+
+    def test_market_valuation_keeps_its_supplied_labels(self):
+        raw = deepcopy(self.review)
+        raw['exposure']['valuation'].update(label='Оценка объекта', chart_label='Рыночная оценка')
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        self.assertIn('Оценка объекта', text)
+        self.assertIn('Рыночная оценка', text)
+        self.assertNotIn('Плановая выручка от проекта', text)
+        del raw['exposure']['valuation']['label']
+        self.assertIn('Нет сведений: exposure.valuation.label', exposure.validate(raw))
+
+    def test_scenario_legend_fits_distinct_and_common_rates(self):
+        raw = deepcopy(self.review)
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        for label in ('Без выплат', 'Обычная', 'Повышенная¹'):
+            self.assertIn(label, text)
+        raw['exposure']['loans'][1].update(annual_rate_pct=12, overdue_rate_pct=24)
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        for label in ('Без выплат', '12%', '24%¹'):
+            self.assertIn(label, text)
+        self.assertNotIn('Повышенная¹', text)
+
     def test_missing_rate_pledge_and_installment_are_not_fabricated(self):
         raw = deepcopy(self.review)
         raw['exposure']['loans'][1]['overdue_rate_pct'] = None
@@ -93,11 +137,112 @@ class ExposureTests(unittest.TestCase):
         self.assertIsNone(result['series'][-1]['late'])
         self.assertIsNotNone(result['series'][-1]['flat'])
         self.assertIsNone(result['rows'][0]['coverage'])
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        self.assertIn('Долг до и после платежей', text)
+        self.assertNotIn('Залог − долг*', text)
+        self.assertNotIn('Залоговая стоимость', text)
         raw['exposure']['loans'][0]['payments'][0]['interest'] = None
         self.assertIsNone(exposure.calculate(raw))
         self.assertEqual(exposure.payments(raw), [])
         _, pdf = render(raw)
-        self.assertNotIn('624', pdf.pages[0].extract_text())
+        text = pdf.pages[0].extract_text()
+        self.assertNotIn('624', text)
+        self.assertIn('Известные выплаты', text)
+        self.assertNotIn('Долг до и после платежей', text)
+        self.assertNotIn('Долг и стоимость залога по месяцам', text)
+
+    def test_empty_section_does_not_draw_empty_cards_or_tables(self):
+        p, pdf = render({'exposure': exposure.template()})
+        text = pdf.pages[0].extract_text()
+        self.assertNotIn(MILLION_RUB_UNIT, text)
+        self.assertNotIn('Сумма займа', text)
+        self.assertNotIn('Залоговая стоимость', text)
+        self.assertNotIn('Долг до и после платежей', text)
+        self.assertNotIn('Долг и стоимость залога по месяцам', text)
+        self.assertNotIn('Известные условия займа', text)
+        self.assertNotIn('Известные выплаты', text)
+        self.assertIn('Объект залога', text)
+        self.assertNotIn('Карта и фототаблица', text)
+        self.assertEqual(p.links[0][-1], 'album')
+
+    def test_gallery_link_describes_only_selected_material(self):
+        map_ref = {'property_id': 'synthetic', 'photo_index': 0, 'source_id': 'training'}
+        photo = {'property_id': 'synthetic', 'photo_index': 1}
+        groups = [{'title': 'Учебный объект', 'photos': [photo]}]
+        for gallery, expected in (
+                ({'map': map_ref, 'groups': groups}, 'Карта и фототаблица объекта залога'),
+                ({'map': map_ref, 'groups': []}, 'Карта объекта залога'),
+                ({'groups': groups}, 'Фототаблица объекта залога'),
+                ({'groups': []}, 'Объект залога')):
+            with self.subTest(gallery=gallery):
+                review = {'exposure': {}, 'gallery': gallery}
+                self.assertEqual(exposure.gallery_link_title(review), expected)
+                _, pdf = render(review)
+                self.assertIn(expected, pdf.pages[0].extract_text())
+
+    def test_single_known_contract_is_not_treated_as_the_package(self):
+        raw = deepcopy(self.review)
+        raw['exposure']['loans'][1] = exposure.template()['loans'][0]
+        raw['exposure']['month_dates'] = []
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        self.assertNotIn('Сумма займов', text)
+        self.assertNotIn('Сумма по указанным договорам', text)
+        self.assertIn('Залоговая стоимость', text)
+        self.assertIn('Договор 1', text)
+        self.assertIn(f'Основной долг 1,20 {MILLION_RUB_UNIT}', text)
+        self.assertIn('15.03.2026', text)
+        self.assertNotIn('Залог − долг', text)
+        self.assertNotIn('Долг и стоимость залога по месяцам', text)
+
+    def test_missing_month_axis_preserves_known_schedule_without_chart(self):
+        raw = deepcopy(self.review)
+        raw['exposure']['month_dates'] = [raw['exposure']['month_dates'][0]]
+        self.assertIsNone(exposure.calculate(raw))
+        p, pdf = render(raw)
+        text = pdf.pages[0].extract_text()
+        self.assertIn('Сумма по указанным договорам', text)
+        self.assertIn(f'3,00 {MILLION_RUB_UNIT}', text)
+        self.assertIn('15.07.2026', text)
+        self.assertIn('Ставка 12% годовых', text)
+        self.assertIn('Известные выплаты', text)
+        self.assertNotIn('Долг до и после платежей', text)
+        self.assertNotIn('Долг и стоимость залога по месяцам', text)
+        self.assertEqual(p.links[0][-1], 'album')
+
+    def test_partial_report_keeps_confirmed_amount_and_context(self):
+        def fact(value, unit='₽'):
+            return {'status': 'confirmed', 'value': value, 'unit': unit}
+
+        data = {'sections': {'cover': {'fields': {'amount': fact(1234567.89)}},
+                             'project': {'fields': {'purpose': fact('Покупка учебной мастерской', '')}}},
+                'properties': [{'fields': {'pledge_value': fact(2000000)}}]}
+        raw = {'exposure': {}, 'cover': {'collateral_summary': 'Залог учебного помещения'}}
+        _, pdf = render(raw, data)
+        text = pdf.pages[0].extract_text()
+        self.assertIn('Сумма по условиям займа', text)
+        self.assertIn(f'1,235 {MILLION_RUB_UNIT}', text)
+        self.assertIn(f'2,00 {MILLION_RUB_UNIT}', text)
+        self.assertIn('Залог учебного помещения', text)
+        self.assertIn('Покупка учебной мастерской', text)
+        self.assertNotIn('Рыночная стоимость', text)
+        self.assertNotIn('Долг до и после платежей', text)
+        self.assertNotIn('Залог − долг', text)
+
+    def test_identical_rates_and_trigger_for_two_loans_are_described_once(self):
+        raw = deepcopy(self.review)
+        loan, other = raw['exposure']['loans']
+        other['annual_rate_pct'] = loan['annual_rate_pct']
+        other['overdue_rate_pct'] = loan['overdue_rate_pct']
+        other['payments'][0]['date'] = loan['payments'][0]['date']
+        calculation = exposure.calculate(raw)
+        text = ' '.join(text for text, _ in exposure._notes(calculation))
+        self.assertEqual(text.count('с 12% до 24%'), 1)
+        self.assertEqual(text.count('16.03.2026'), 1)
+        self.assertIn(f'по 2 займам на общую сумму 3,00 {MILLION_RUB_UNIT}', text)
+        self.assertEqual(exposure._principal_fmt(Decimal('1234567.89')), '1,235')
+        self.assertEqual(exposure._principal_fmt(Decimal('1')), '<0,001')
 
     def test_reject_inconsistent_schedule(self):
         for field, value in [('principal',599999),('interest',-1),('date','2025-01-15')]:

@@ -129,7 +129,20 @@ def validate(review, data=None):
         _ref(map_ref, 'gallery.map', is_map=True)
         if data is not None:
             _photo(data, map_ref, True)
-            _map_url(data, map_ref)
+            if not _map_url(data, map_ref):
+                gaps.append('Нет публичной ссылки на карту: gallery.map')
+    elif data is not None and not data.get('demo'):
+        has_address = gallery.get('address') or any(
+            known(prop['fields'].get('address', {})) for prop in data['properties'])
+        map_sources = {source['id'] for source in data['sources']
+                       if re.search(r'\b(?:карта|map)\b', source['title'], re.I)}
+        has_map = any(image['kind'] != 'photo' and (map_sources.intersection(image['sources'])
+                      or re.search(r'\b(?:карта|map)\b', image['caption'], re.I))
+                      for prop in data['properties'] for image in prop['photos'])
+        if has_map:
+            gaps.append('Готовая карта не выбрана: gallery.map')
+        elif data['properties'] and has_address:
+            gaps.append('Нет выбранной карты при известном адресе: gallery.map')
     objects = set()
     for i, entry in enumerate(_list(gallery, 'objects', 'gallery')):
         path = f'gallery.objects[{i}]'
@@ -216,8 +229,7 @@ def expected_photos(data, review):
     images = [{**_photo(data, ref), 'caption': group['title']}
               for group in gallery.get('groups', []) for ref in group['photos']]
     if gallery.get('map'):
-        images.insert(0, {**_photo(data, gallery['map'], True),
-                          'caption': gallery.get('subtitle') or gallery_title(data, review)})
+        images.insert(0, _photo(data, gallery['map'], True))
     return images
 
 
@@ -265,11 +277,13 @@ def _areas(data, gallery):
 
 
 def _area_layout(p, groups):
-    widths = (138, 211, A-349)
     for group, items in groups.items():
-        # Two cells per row keep the values associated with a particular object.
+        # Multiple objects retain separate cells. A single object uses the
+        # remaining width for its name, area and value.
         for start in range(0, len(items), 2):
-            row = [group if not start else '', *items[start:start+2]]
+            selected = items[start:start+2]
+            widths = (138, 211, A-349) if len(selected) == 2 else (138, A-138)
+            row = [group if not start else '', *selected]
             height = max(_height(p, value, width-6, 10.5, i == 0)
                          for i, (value, width) in enumerate(zip(row, widths)))
             yield row, widths, max(height, 17)
@@ -286,7 +300,7 @@ def _area_rows(p, rows, top):
     return top
 
 
-def _photo_rows(data, groups):
+def _photo_rows(data, groups, *, preserve=False):
     for group in groups:
         pics = [_photo(data, ref) for ref in group['photos']]
         # The approved row has three images. Balance longer selections over rows.
@@ -296,8 +310,11 @@ def _photo_rows(data, groups):
             size = len(pics)//count + int(row < len(pics)%count)
             chunk = pics[start:start+size]
             start += size
-            ratios = [4/3 if img['pixel_size'][0] >= img['pixel_size'][1] else 3/4 for img in chunk]
-            height = (A-8*(size-1))/sum(ratios)
+            if preserve:
+                ratios = [img['pixel_size'][0] / img['pixel_size'][1] for img in chunk]
+            else:
+                ratios = [4/3 if img['pixel_size'][0] >= img['pixel_size'][1] else 3/4 for img in chunk]
+            height = (A - 8 * (size - 1)) / sum(ratios)
             yield group['title'] if row == 0 else group['title'] + ' · продолжение', chunk, ratios, height
 
 
@@ -313,69 +330,124 @@ def draw_gallery(p, review):
     if url:
         provider = '© Яндекс' if 'yandex.' in urlsplit(url).hostname else '© Google'
         hint = provider + ' · Открыть карту'
-    rows = list(_photo_rows(p.data, gallery.get('groups', [])))
+    map_image = _photo(p.data, map_ref, True) if map_ref else None
+    map_caption = map_image['caption'] if map_image else ''
+    caption_width = A-140 if hint else A
+    caption_height = max(_height(p, map_caption, caption_width, 10.5, True), 12) if map_image else 0
+    rows = list(_photo_rows(p.data, gallery.get('groups', []), preserve=map_image is not None))
     note = gallery.get('note')
-    note_height = _height(p, note, A, 10.7)+17 if note else 0
+    note_height = _height(p, note, A, 10.7) if note else 0
     rights = gallery.get('rights')
+    rights_height = _height(p, rights, A, 11) if rights else 0
     areas = list(_area_layout(p, _areas(p.data, gallery)))
     area_height = sum(height for _, _, height in areas)
-    rights_height = _height(p, rights, A, 11)+16 if rights else 0
-    photo_overhead = sum(_height(p, title, A, 12, True)+11 for title, _, _, _ in rows)
-    # A single image has no adjacent frame. Its height can be restricted with
-    # a centered frame; rows of multiple images must occupy the entire width.
-    fixed_height = sum(height for _, pictures, _, height in rows if len(pictures) > 1)
-    singles = sum(len(pictures) == 1 for _, pictures, _, _ in rows)
-    single_limit = 220
-    estimated_subtitle = (_height(p, subtitle, A-140 if hint else A, 11.5, True)+5
-                          if subtitle else 16 if hint else 0)
-    occupied = top+estimated_subtitle+area_height+rights_height+photo_overhead+fixed_height+note_height
-    # First give up map height, retaining the reference composition whenever it fits.
-    if map_ref:
-        map_height = min(123, max(65, LIMIT-occupied-4-singles*single_limit))
-        occupied += map_height+4
-    if singles:
-        single_limit = min(single_limit, (LIMIT-occupied)/singles)
-    if occupied > LIMIT+.01 or (singles and single_limit < 65):
+    photo_overhead = sum(_height(p, title, A, 12, True) for title, _, _, _ in rows)
+    subtitle_height = _height(p, subtitle, A, 11.5, True) if subtitle else 0
+    photo_heights = [min(height, 220) if len(pictures) == 1 else height
+                     for _, pictures, _, height in rows]
+    content_height = (top + subtitle_height + caption_height + area_height
+                      + rights_height + photo_overhead + note_height)
+    subtitle_gap, map_gap = 5, 7
+    rights_before, rights_after = 9, 7
+    photo_before, photo_after, note_before = 3, 8, 11
+    note_reserve = 17
+
+    def space():
+        gaps = (subtitle_gap * bool(subtitle) + map_gap * bool(map_image)
+                + (rights_before + rights_after) * bool(rights)
+                + (photo_before + photo_after) * len(rows) + note_reserve * bool(note))
+        return LIMIT - content_height - gaps
+
+    available = space()
+    crop_rows = False
+    if map_image:
+        iw, ih = map_image['pixel_size']
+        natural_map_height = A * ih / iw
+        map_height = min(natural_map_height, 123) if rows else natural_map_height
+        if rows and map_height + sum(photo_heights) > available:
+            # Reduce vertical whitespace first. This retains the full-width
+            # reference rows when there is room for a readable map.
+            subtitle_gap, map_gap = 3, 4
+            rights_before, rights_after = 5, 3
+            photo_before, photo_after, note_before = 2, 4, 8
+            note_reserve = note_before + 2
+            available = space()
+            if available - sum(photo_heights) >= min(natural_map_height, 100):
+                map_height = min(map_height, available - sum(photo_heights))
+            elif all(len(pictures) > 1 for _, pictures, _, _ in rows):
+                # A shallow vertical trim keeps each row aligned to both
+                # page margins, with at least 83% of each photo's height.
+                preferred_map = min(natural_map_height, 145)
+                scale = max(.83, min(1, (available - preferred_map) / sum(photo_heights)))
+                if scale < 1:
+                    rows = [(title, pictures, [ratio / scale for ratio in ratios], height * scale)
+                            for title, pictures, ratios, height in rows]
+                    photo_heights = [height * scale for height in photo_heights]
+                    crop_rows = True
+                map_height = min(preferred_map, available - sum(photo_heights))
+        if map_height + sum(photo_heights) > available or map_height < min(natural_map_height, 100):
+            # If full-width rows cannot fit, use centered rows without further
+            # cropping. Preserve all selected images and minimum reading sizes.
+            minima = [min(height, 85) for height in photo_heights]
+            map_height = min(natural_map_height, 145, available - sum(minima)) if rows else available
+            if map_height < min(natural_map_height, 65):
+                raise ReportError('Фототаблица: карта и фотографии не помещаются на одной странице')
+            flexible = sum(photo_heights) - sum(minima)
+            if flexible > 0:
+                scale = min(1, (available - map_height - sum(minima)) / flexible)
+                photo_heights = [minimum + (height - minimum) * scale
+                                 for height, minimum in zip(photo_heights, minima)]
+        available -= map_height
+    else:
+        fixed_height = sum(height for height, (_, pictures, _, _) in zip(photo_heights, rows)
+                           if len(pictures) > 1)
+        singles = sum(len(pictures) == 1 for _, pictures, _, _ in rows)
+        if singles:
+            single_limit = min(220, (available - fixed_height) / singles)
+            if single_limit < 65:
+                raise ReportError('Фототаблица: полные строки не помещаются на одной странице')
+            photo_heights = [min(height, single_limit) if len(pictures) == 1 else height
+                             for height, (_, pictures, _, _) in zip(photo_heights, rows)]
+    if sum(photo_heights) > available + .01:
         raise ReportError('Фототаблица: полные строки не помещаются на одной странице')
     if subtitle:
-        width = A-140 if hint else A
-        h = _height(p, subtitle, width, 11.5, True)
-        _paragraph(p, subtitle, L, top, width, 11.5, True, GRAY)
+        top += _paragraph(p, subtitle, L, top, A, 11.5, True, GRAY) + subtitle_gap
+    if map_image:
+        caption_top = top
+        _paragraph(p, map_caption, L, top, caption_width, 10.5, True, GRAY)
         if hint:
-            p.lab(hint, R, top+11.5, 10, True, BLUE, right=True)
-        top += h+5
-    elif hint:
-        p.lab(hint, R, top+10, 10, True, BLUE, right=True)
-        top += 16
-    if map_ref:
-        image = _photo(p.data, map_ref, True)
-        p.picture(image, L, top, A, map_height, focus=.5)
+            p.lab(hint, R, top+10.5, 10, True, BLUE, right=True)
+        top += caption_height + map_gap - 4
+        # Keep the original map scale and fill the text width. When the
+        # height is limited, trim the viewport vertically, favoring its upper
+        # central area where the saved map markers and labels are displayed.
+        image = {key: value for key, value in map_image.items() if key != 'inspection_bounds'}
+        p.picture(image, L, top, A, map_height, contain=False, focus=.7)
         if url:
-            p.c.linkURL(url, (L, H-top-map_height, R, H-top+16), relative=0, thickness=0)
+            p.c.linkURL(url, (L, H-top-map_height, R, H-caption_top), relative=0, thickness=0)
         top += map_height+4
     top = _area_rows(p, areas, top)
     if rights:
         _rule(p, top+2)
-        top += 9
+        top += rights_before
         _bound(top+_height(p, rights, A, 11), 'Права и обременения')
-        top += _paragraph(p, rights, L, top, A, 11)+7
+        top += _paragraph(p, rights, L, top, A, 11) + rights_after
     if rows:
-        for title, photos, ratios, height in rows:
-            top += _paragraph(p, title, L, top, A, 12, True)+3
-            if len(photos) == 1:
-                height = min(height, single_limit)
+        for (title, photos, ratios, _), height in zip(rows, photo_heights):
+            top += _paragraph(p, title, L, top, A, 12, True) + photo_before
             width = sum(r*height for r in ratios)+8*(len(ratios)-1)
             x = L+(A-width)/2
             for photo, ratio in zip(photos, ratios):
                 focus = photo.get('album_focus', .5)
                 if photo['pixel_size'][0]/photo['pixel_size'][1] < ratio:
                     focus = 1-focus
-                p.picture(photo, x, top, height*ratio, height, focus=focus)
+                p.picture(photo, x, top, height*ratio, height,
+                          contain=map_image is not None and not crop_rows, focus=focus)
                 x += height*ratio+8
-            top += height+8
+            top += height + photo_after
     if note:
         _rule(p, top+3)
-        top += 11
+        top += note_before
         _bound(top+_height(p, note, A, 10.7), 'Состояние объекта')
         top += _paragraph(p, note, L, top, A, 10.7)
     _bound(top, 'Фототаблица')

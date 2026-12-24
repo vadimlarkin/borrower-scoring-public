@@ -169,9 +169,10 @@ def rub(value, *, million=False):
     if value is None:
         return ''
     if million:
-        # Show the precise amount when the millions figure is fractional.
-        millions = value / Decimal(1_000_000)
-        return format(millions, 'f').replace('.', ',').rstrip('0').rstrip(',') + ' млн ₽' if millions != int(millions) else str(int(millions)) + ' млн ₽'
+        if 0 < value < 500:
+            return number(value, 2) + ' ₽'
+        millions = number(value / Decimal(1_000_000), 3).rstrip('0').rstrip(',')
+        return millions + ' млн ₽'
     return number(value, 0 if value == int(value) else 2)
 
 
@@ -217,7 +218,8 @@ def _line_fit(p, value, width, size, *, bold=False):
 def _loan_title(review):
     loans = review.get('exposure', {}).get('loans', [])
     count = len(loans)
-    return {1: 'На что нужен заём', 2: 'На что нужны два займа', 3: 'На что нужны три займа'}.get(
+    return {0: 'Финансирование проекта', 1: 'На что нужен заём',
+            2: 'На что нужны два займа', 3: 'На что нужны три займа'}.get(
         count, 'На что нужны займы')
 
 
@@ -230,13 +232,17 @@ def _rate(review, field):
 
 
 def _terms(p, rows, x, top, width, *, label_width=110):
+    rows = [(label, value) for label, value in rows if value]
+    if not rows:
+        return top
     for label, value in rows:
         p.rule(x, top, x + width)
-        h1 = p.para(label, 0, None, label_width, 11, True, justify=False)
-        h2 = p.para(value, 0, None, width - label_width - 10, 11, justify=False)
-        height = max(28, max(h1, h2) + 10)
-        _paragraph(p, label, x, top + 5, label_width, 11, True, GRAY)
-        _paragraph(p, value, x + label_width + 10, top + 5, width - label_width - 10, 11)
+        offset = label_width + 10 if label else 0
+        h1 = p.para(label, 0, None, label_width, 11, True, justify=False) if label else 0
+        h2 = p.para(value, 0, None, width - offset, 11, justify=False)
+        height = max(23, max(h1, h2) + 8)
+        _paragraph(p, label, x, top + 4, label_width, 11, True, GRAY)
+        _paragraph(p, value, x + offset, top + 4, width - offset, 11)
         top += height
     p.rule(x, top, x + width)
     return top
@@ -279,48 +285,51 @@ def cover(p, review):
     separator = ' ' if synopsis and synopsis[0].islower() else '. '
     top = _paragraph(p, borrower_label + (separator + synopsis if synopsis else ''), L, p.t, A, 13.2) + 24
     picture = data['sections']['cover']['image']
-    left_width = 240
+    if not picture:
+        p.lab('ОБРАЗЕЦ', R, top + 12, 12, True, '#D52222', right=True)
+        top += 20
+    left_width = 240 if picture else A
     photo_x = L + 265
     photo_width = R - photo_x
     photo_height = (259 if c.get('photo_orientation') == 'landscape' else 344)
     amount_label = 'Сумма займов' if len(review.get('exposure', {}).get('loans', [])) > 1 else 'Сумма займа'
-    p.lab(amount_label, L, top + 13, 11, True, GRAY)
+    y = top
     shown_principal = rub(_get_principal(data), million=True)
-    _line_fit(p, shown_principal, left_width, 26, bold=True)
     if shown_principal:
-        p.lab(shown_principal, L, top + 43, 26, True, BLUE)
-    y = _terms(p, [('Ставка', _rate(review, 'annual_rate_pct') or show(f['rate'])),
-                   ('Срок', project.get('maturity') or show(f['term'])),
-                   ('Погашение', c.get('repayment_type') or show(f['repayment']))],
-               L, top + 65, left_width, label_width=77) + 24
-    p.lab('Залог', L, y + 14, 16, True)
-    y = _paragraph(p, c.get('collateral_summary'), L, y + 22, left_width, 12) + 15
-    if _get_pledge(data) is not None:
+        _line_fit(p, shown_principal, left_width, 26, bold=True)
+        p.lab(amount_label, L, y + 13, 11, True, GRAY)
+        p.lab(shown_principal, L, y + 43, 26, True, BLUE)
+        y += 65
+    terms = [('Ставка', _rate(review, 'annual_rate_pct') or show(f['rate'])),
+             ('Срок', project.get('maturity') or show(f['term'])),
+             ('Погашение', c.get('repayment_type') or show(f['repayment']))]
+    if any(value for _, value in terms):
+        y = _terms(p, terms, L, y, left_width, label_width=77) + 15
+    summary = c.get('collateral_summary')
+    pledge = _get_pledge(data)
+    if summary:
+        p.lab('Залог', L, y + 14, 16, True)
+        y = _paragraph(p, summary, L, y + 22, left_width, 12) + 12
+    if pledge is not None:
         p.lab('Залоговая стоимость', L, y + 10, 11, color=GRAY)
-        pledged = rub(_get_pledge(data), million=True)
+        pledged = rub(pledge, million=True)
         _line_fit(p, pledged, left_width, 18, bold=True)
         p.lab(pledged, L, y + 32, 18, True)
         y += 38
     if picture:
         if top + photo_height > LIMIT:
             raise ReportError('Фотография обложки не помещается')
+        if y == top:
+            photo_x, photo_width = L, A
         p.picture(picture, photo_x, top, photo_width, photo_height,
                   focus=picture.get('album_focus', .5))
         photo_bottom = _paragraph(p, picture['caption'], photo_x, top + photo_height + 5,
                                   photo_width, 10, color=GRAY)
-    else:
-        # Explicit draft placeholder, with the omission retained in the protocol.
-        if top + photo_height > LIMIT:
-            raise ReportError('Поле изображения обложки не помещается')
-        p.rect(photo_x, top, photo_width, photo_height, PANEL)
-        label = 'ОБРАЗЕЦ'
-        p.lab(label, photo_x + (photo_width-p.stringWidth(label, 'BodyBold', 20))/2,
-              top + photo_height/2, 20, True, '#D52222')
-        photo_bottom = top + photo_height
-    y = max(y, photo_bottom) + 20
-    p.rule(L, y, R)
+        y = max(y, photo_bottom)
     guarantors = _guarantors(data)
     if guarantors:
+        y += 13
+        p.rule(L, y, R)
         y = _heading(p, 'Поручители', y + 13)
         span = (A - 18) / 2
         for i in range(0, len(guarantors), 2):
@@ -333,8 +342,6 @@ def cover(p, review):
                     bottom = _paragraph(p, 'ИНН ' + inn, x, bottom + 2, span, 10.5, color=GRAY)
                 bottoms.append(bottom)
             y = max(bottoms) + 9
-    else:
-        y += 15
     source = c.get('return_source') or show(data['sections']['project']['fields'].get('repayment_source', {}))
     if source:
         y = _card(p, 'Источник возврата займа', source, y + 6)
@@ -352,36 +359,48 @@ def project_title(review):
     return _loan_title(review)
 
 
+def _budget_groups(groups):
+    result = []
+    for group in groups:
+        items = group.get('items') or []
+        rows = [row for row in items if row.get('item')]
+        if rows:
+            result.append({'title': group.get('title'), 'items': rows,
+                           'complete': len(rows) == len(items)})
+    return result
+
+
 def _budget(p, groups, top):
-    if not groups:
-        return top
     columns = 2 if len(groups) > 1 else 1
     width = (A - (columns - 1) * 14) / columns
     for start in range(0, len(groups), columns):
         ends = []
         for j, group in enumerate(groups[start:start+columns]):
-            rows = group.get('items') or []
+            rows = group['items']
             values = [amount(row.get('amount'), 'Бюджет') for row in rows]
-            total = sum(values, Decimal(0)) if rows and None not in values else None
+            total = sum(values, Decimal(0)) if group['complete'] and None not in values else None
+            shown_total = rub(total)
+            shown_values = [rub(value) for value in values]
+            number_width = max((p.stringWidth(value, 'Body', 10) for value in shown_values), default=0)
+            number_width = max(number_width, p.stringWidth(shown_total, 'BodyBold', 10.5))
+            if number_width > width - 65:
+                raise ReportError('Сумма бюджета не помещается в строке')
             x = L + j * (width + 14)
-            label_width = width - 87
+            label_width = width - number_width - (18 if number_width else 12)
             y = top
-            label = group.get('title') or ''
-            block_h = max(23, p.para(label, 0, None, label_width, 10.7, True, justify=False) + 8)
-            p.rect(x, y, width, block_h, PANEL)
-            _paragraph(p, label, x + 6, y + 4, label_width, 10.7, True)
-            if total is not None:
-                value = number(total / Decimal(1_000_000), 3)
-                _line_fit(p, value, 72, 10.5, bold=True)
-                p.lab(value, x + width - 6, y + 15, 10.5, True, DARK_BLUE, right=True)
-            y += block_h
-            for row, value in zip(rows, values):
-                label = row.get('item') or ''
-                block_h = max(17, p.para(label, 0, None, label_width, 10, justify=False) + 5)
-                _paragraph(p, label, x + 6, y + 2, label_width, 10)
-                if value is not None:
-                    shown = number(value / Decimal(1_000_000), 3)
-                    _line_fit(p, shown, 72, 10)
+            label = group.get('title') or ('Итого' if shown_total else '')
+            if label:
+                block_h = max(23, p.para(label, 0, None, label_width, 10.7, True, justify=False) + 8)
+                p.rect(x, y, width, block_h, PANEL)
+                _paragraph(p, label, x + 6, y + 4, label_width, 10.7, True)
+                if shown_total:
+                    p.lab(shown_total, x + width - 6, y + 15, 10.5, True, DARK_BLUE, right=True)
+                y += block_h
+            for row, shown in zip(rows, shown_values):
+                row_width = label_width if shown else width - 12
+                block_h = max(17, p.para(row['item'], 0, None, row_width, 10, justify=False) + 5)
+                _paragraph(p, row['item'], x + 6, y + 2, row_width, 10)
+                if shown:
                     p.lab(shown, x + width - 6, y + 12, 10, right=True)
                 y += block_h
             ends.append(y)
@@ -426,22 +445,35 @@ def project(p, review):
     from investor_exposure import payments
     values = review.get('project', {})
     p.new('project', project_title(review), category='Финансирование')
-    top = _paragraph(p, values.get('intro'), L, p.t, A, 12.5)
+    cover_fields = p.data['sections']['cover']['fields']
+    source = p.data['sections']['project']
+    source_fields = source['fields']
+    intro = values.get('intro') or show(source_fields.get('purpose', {}))
+    top = _paragraph(p, intro, L, p.t, A, 12.5)
     sellers = _sellers(p.data)
     if sellers:
         top = _paragraph(p, 'Продавец: ' + ', '.join(map(_person_name, sellers)), L, top + 3, A, 11)
-    top += 18
-    top = _heading(p, 'Условия займов', top)
     principal = rub(_get_principal(p.data))
-    rate = _rate(review, 'annual_rate_pct')
+    maturity = values.get('maturity') or show(cover_fields['term'])
+    rate = _rate(review, 'annual_rate_pct') or show(cover_fields['rate'])
     overdue = _rate(review, 'overdue_rate_pct')
+    raised_rate = show(source_fields.get('raised_rate', {})) if not overdue else ''
     terms = [
-        ('Сумма и срок', ' · '.join(filter(None, (principal + ' ₽' if principal else '', values.get('maturity'))))),
-        ('Ставки', ', '.join(filter(None, (rate, 'при просрочке ' + overdue if overdue else '')))),
+        ('Сумма и срок' if principal and maturity else 'Сумма' if principal else 'Срок',
+         ' · '.join(filter(None, (principal + ' ₽' if principal else '', maturity)))),
+        ('Ставки' if rate and overdue else 'Ставка' if rate else 'Ставка при просрочке',
+         ', '.join(filter(None, (rate, ('при просрочке ' if rate else '') + overdue if overdue else '')))),
+        ('Повышенная ставка', raised_rate),
         ('Основной долг', values.get('repayment') or ''),
+        ('Погашение', show(cover_fields['repayment']) if not values.get('repayment') else ''),
         ('Проценты', values.get('interest') or ''),
     ]
-    top = _terms(p, terms, L, top, A, label_width=132) + 19
+    if any(value for _, value in terms):
+        count = len(review.get('exposure', {}).get('loans', []))
+        top = _heading(p, 'Условия займов' if count > 1 else 'Условия займа', top + 12)
+        top = _terms(p, terms, L, top, A, label_width=132) + 12
+    elif top > p.t:
+        top += 12
     rows = payments(review)
     if rows:
         displayed, grouped = _schedule_rows(rows)
@@ -455,18 +487,46 @@ def project(p, review):
         top = p.t
         if grouped:
             top = _paragraph(p, 'Приведены суммы по календарным периодам. Полный график сохранён в материалах сделки.', L, top - 7, A, 9.5, color=GRAY) + 9
-    plan = values.get('plan') or []
+    plan = [(row.get('date') or '', row.get('event'))
+            for row in values.get('plan') or [] if row.get('event')]
+    if not plan:
+        plan = [(show(row['period']), show(row['event'])) for row in source['milestones']
+                if known(row['event']) and show(row['period']).strip().casefold() != 'ближайшие платежи']
     if plan:
         top = _heading(p, 'Примерный график реализации проекта', top)
-        top = _terms(p, [(row.get('date') or '', row.get('event') or '') for row in plan],
-                     L, top, A, label_width=132) + 15
-    groups = values.get('budget') or []
+        top = _terms(p, plan, L, top, A, label_width=132) + 12
+    groups = _budget_groups(values.get('budget') or [])
+    if not groups:
+        source_rows = [dict(item=show(row['item']), amount=row['amount']['value']
+                            if known(row['amount']) and row['amount'].get('unit') == '₽' else None)
+                       for row in source['budget']
+                       if not re.search(r'комисси', show(row['item']), re.I)]
+        groups = _budget_groups([{'items': source_rows}])
     if groups:
-        top = _heading(p, 'Бюджет проекта', top, 'млн ₽')
+        top = _heading(p, 'Бюджет проекта', top, '₽')
         top = _budget(p, groups, top)
     note = public_budget_note(values.get('budget_note'))
-    if note:
+    if not groups and not note:
+        budget_text = []
+        for key, label in [('budget', 'Всего'), ('own_funds', 'Собственные средства')]:
+            fact = source_fields.get(key, {})
+            if known(fact):
+                budget_text.append(label + ': ' + show(fact))
+        use = public_budget_note(show(source_fields.get('use_of_funds', {})))
+        if use:
+            budget_text.append(use)
+        if budget_text:
+            top = _heading(p, 'Бюджет проекта', top)
+            for line in budget_text:
+                top = _paragraph(p, line, L, top, A, 10.5) + 4
+    elif note:
+        if not groups:
+            top = _heading(p, 'Бюджет проекта', top)
         top = _paragraph(p, note, L, top, A, 9.8, color=GRAY)
+    if not any(value for _, value in terms) and not rows:
+        repayment_source = show(source_fields.get('repayment_source', {}))
+        if repayment_source and repayment_source != intro:
+            top = _paragraph(p, repayment_source, L, top + 4, A, 11)
     if top > LIMIT:
         raise ReportError('Условия, график и бюджет не помещаются на второй странице')
     p.t = top

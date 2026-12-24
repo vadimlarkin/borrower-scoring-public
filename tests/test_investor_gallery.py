@@ -64,10 +64,12 @@ class GalleryTests(unittest.TestCase):
         self.assertIn('Учебный адрес', a)
         self.assertIn('3 млн ₽', a)
         self.assertIn('Права установлены', a)
+        self.assertIn('© Яндекс', a)
+        self.assertIn('Проверочное изображение', a)
         self.assertEqual(len(album.images), 7)
         self.assertEqual(len(expected_photos(self.data,self.review)), 7)
-        self.assertEqual(expected_links(self.data,self.review), ['https://yandex.ru/maps/'])
-        self.assertEqual(album['/Annots'][0].get_object()['/A']['/URI'], 'https://yandex.ru/maps/')
+        self.assertEqual(expected_links(self.data,self.review), [self.data['sources'][0]['url']])
+        self.assertEqual(album['/Annots'][0].get_object()['/A']['/URI'], self.data['sources'][0]['url'])
         self.assertIn('Кто отвечает по займам', b)
         self.assertIn('ООО Учебное', b)
         self.assertNotIn('Не указан', b)
@@ -100,6 +102,108 @@ class GalleryTests(unittest.TestCase):
             self.assertAlmostEqual(row[-1][0]+row[-1][2], R)
             for frame, ratio in zip(row, (4/3, 3/4, 3/4)):
                 self.assertAlmostEqual(frame[2]/frame[3], ratio)
+
+    def test_map_only_uses_text_width_without_cropping(self):
+        from unittest.mock import patch
+        from render_report import A, L
+        prop = self.data['properties'][0]
+        prop['photos'] = prop['photos'][:1]
+        prop['photos'][0]['inspection_bounds'] = (10, 10, 700, 225)
+        self.gallery['groups'] = []
+        p = InvestorPages(self.data, load_assets(), image_reader=content_image)
+        p.report24 = True
+        p.gaps = []
+        with patch.object(p, 'picture', wraps=p.picture) as pictures:
+            render(p, self.review)
+        self.assertEqual(pictures.call_count, 1)
+        call = pictures.call_args
+        self.assertNotIn('inspection_bounds', call.args[0])
+        self.assertFalse(call.kwargs['contain'])
+        self.assertAlmostEqual(call.args[1], L)
+        self.assertAlmostEqual(call.args[3], A)
+        self.assertAlmostEqual(call.args[4], A*235/710)
+        self.assertGreater(call.args[4], 123)
+        album, _ = self.pages()
+        self.assertEqual(len(album.images), 1)
+        self.assertIn('© Яндекс', album.extract_text())
+        self.assertEqual(album['/Annots'][0].get_object()['/A']['/URI'], self.data['sources'][0]['url'])
+
+    def test_map_extends_to_text_margins_with_photo_rows(self):
+        from unittest.mock import patch
+        from render_report import A, L, R
+        p = InvestorPages(self.data, load_assets(), image_reader=content_image)
+        p.report24 = True
+        p.gaps = []
+        with patch.object(p, 'picture', wraps=p.picture) as pictures:
+            render(p, self.review)
+        map_frame = pictures.call_args_list[0]
+        self.assertEqual(map_frame.args[1], L)
+        self.assertAlmostEqual(map_frame.args[3], A)
+        self.assertLess(map_frame.args[4], A * 235 / 710)
+        self.assertFalse(map_frame.kwargs['contain'])
+        album, _ = self.pages()
+        annotation = album['/Annots'][0].get_object()
+        self.assertEqual(annotation['/A']['/URI'], self.data['sources'][0]['url'])
+        self.assertAlmostEqual(annotation['/Rect'][0], L)
+        self.assertAlmostEqual(annotation['/Rect'][2], R)
+        text = album.extract_text()
+        self.assertIn('© Яндекс', text)
+        self.assertIn('Проверочное изображение', text)
+
+    def test_single_object_uses_remaining_width_and_paired_objects_keep_columns(self):
+        from investor_gallery import _area_layout
+        from render_report import A
+        p = InvestorPages(self.data, load_assets(), image_reader=content_image)
+        name = 'Учебный дом с участком, первая очередь · 123,45 м² · лот А-001'
+        rows = list(_area_layout(p, {'Объект 1': [name], 'Два объекта': [name, name]}))
+        self.assertEqual(rows[0][0], ['Объект 1', name])
+        self.assertEqual(rows[0][1], (138, A-138))
+        self.assertEqual(rows[0][2], 17)
+        self.assertEqual(rows[1][0], ['Два объекта', name, name])
+        self.assertEqual(rows[1][1], (138, 211, A-349))
+        self.assertGreater(rows[1][2], rows[0][2])
+
+    def test_missing_map_is_reported_in_working_checks(self):
+        self.data['demo'] = False
+        self.gallery['map'] = None
+        self.assertIn('Нет выбранной карты при известном адресе: gallery.map', validate(self.review,self.data))
+        self.data['properties'][0]['photos'][0]['caption'] = 'Готовая карта района'
+        self.assertIn('Готовая карта не выбрана: gallery.map', validate(self.review,self.data))
+        self.gallery['map'] = {'property_id':self.data['properties'][0]['id'], 'photo_index':0, 'source_id':'D01'}
+        self.data['sources'][0].pop('url')
+        self.assertIn('Нет публичной ссылки на карту: gallery.map', validate(self.review,self.data))
+
+    def test_crowded_gallery_keeps_all_six_images_and_native_aspects(self):
+        from unittest.mock import patch
+        from render_report import A
+        prop = self.data['properties'][0]
+        for index, image in enumerate(prop['photos'][1:], 1):
+            dims = (1650, 741) if index in (1, 4) else (741, 1650)
+            Image.new('RGB', dims, (index*30, 120, 10)).save(image['path'])
+        prop['fields']['address'] = self.case.fact('Учебный адрес')
+        for field in ('rights', 'note'):
+            self.gallery[field] = ' '.join(['Подтверждённое описание объекта.'] * 12)
+        validate_images(self.data, self.case.base)
+        p = InvestorPages(self.data, load_assets(), image_reader=content_image)
+        p.report24 = True
+        p.gaps = []
+        with patch.object(p, 'picture', wraps=p.picture) as pictures:
+            render(p, self.review)
+        self.assertEqual(pictures.call_count, 7)
+        self.assertGreaterEqual(pictures.call_args_list[0].args[4], 123)
+        for call in pictures.call_args_list[1:]:
+            photo, _, _, width, height = call.args
+            self.assertGreaterEqual(height, 85)
+            native_ratio = photo['pixel_size'][0] / photo['pixel_size'][1]
+            if call.kwargs['contain']:
+                self.assertAlmostEqual(width / height, native_ratio)
+            else:
+                self.assertGreaterEqual(width / height + .001, native_ratio)
+                self.assertLessEqual(width / height, native_ratio / .83 + .001)
+            self.assertLessEqual(width, A)
+        album, _ = self.pages()
+        self.assertEqual(len(album.images), 7)
+        self.assertEqual(album['/Annots'][0].get_object()['/A']['/URI'], self.data['sources'][0]['url'])
 
     def test_map_link_requires_trusted_provider_and_check_source(self):
         self.data['sources'][0]['url'] = 'https://example.org/maps/'

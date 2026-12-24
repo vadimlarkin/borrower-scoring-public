@@ -15,7 +15,7 @@ simple interest ACT/ACT on the original principal from the next calendar day,
 independently for each loan. No contractual penalty, fee or capitalization
 is assumed. The regular rate and increased rate are independently optional;
 the respective aggregate scenario is omitted if any required rate is unknown.
-The valuation kind distinguishes market value and target sale price.
+The valuation kind distinguishes market value and planned project revenue.
 """
 from bisect import bisect_right
 from calendar import isleap
@@ -32,6 +32,7 @@ MILLION = Decimal(1000000)
 INK, GRAY, DARK = '#202932', '#526577', '#143854'
 PANEL, GRID = '#EAF4FF', '#D6E2ED'
 PLAN, PLEDGE, FLAT, LATE = '#345BD9', '#248462', '#EDB000', '#E05C18'
+TARGET_LABEL = 'Плановая выручка от проекта'
 
 
 def template():
@@ -146,8 +147,11 @@ def _read(review):
     kind = req(valuation, 'kind', 'exposure.valuation', _text)
     if kind is not None and kind not in ('market', 'target'):
         raise ReportError('exposure.valuation.kind: market или target')
-    label = req(valuation, 'label', 'exposure.valuation', _text)
-    chart_label = req(valuation, 'chart_label', 'exposure.valuation', _text)
+    if kind == 'target':
+        label = chart_label = TARGET_LABEL
+    else:
+        label = req(valuation, 'label', 'exposure.valuation', _text)
+        chart_label = req(valuation, 'chart_label', 'exposure.valuation', _text)
     anchors = raw.get('month_dates', [])
     if not isinstance(anchors, list):
         raise ReportError('exposure.month_dates: нужен список дат')
@@ -160,7 +164,7 @@ def _read(review):
         raise ReportError('exposure.month_dates: нужны даты последовательных календарных месяцев')
     model = {'loans': normalized, 'pledge': pledge, 'valuation': value, 'kind': kind,
              'label': label, 'chart_label': chart_label, 'anchors': anchors}
-    if _complete_schedule(model) and anchors:
+    if _complete_schedule(model) and len(anchors) >= 2:
         start = min(loan['issue'] for loan in normalized)
         horizon = max(loan['payments'][-1][0] for loan in normalized)
         if anchors[0] != start or anchors[-1] < horizon or len(anchors) >= 2 and anchors[-2] >= horizon:
@@ -410,13 +414,15 @@ def _fmt(value, decimals=2):
     scaled = value/MILLION
     rounded = scaled.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
     if value and not rounded:
-        decimals = max(decimals, min(8, -scaled.normalize().as_tuple().exponent))
+        decimals = 3
         rounded = scaled.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+        if not rounded:
+            return '<0,001' if value > ZERO else '>−0,001'
     return f'{rounded:,.{decimals}f}'.replace(',', ' ').replace('.', ',')
 
 
 def _principal_fmt(value):
-    return _fmt(value, max(2, min(6, max(0, -(value/MILLION).normalize().as_tuple().exponent)))) if value is not None else ''
+    return _fmt(value, max(2, min(3, max(0, -(value/MILLION).normalize().as_tuple().exponent)))) if value is not None else ''
 
 
 def _pct(value):
@@ -455,19 +461,22 @@ def _label(p, value, x, y, width, size, bold=False, color=INK, right=False):
     p.lab(value, x, y, size, bold, color, right=right)
 
 
-def _cards(p, model, top):
-    width = (A-16)/3
-    total = _total_principal(model)
-    items = [('Сумма займа' if len(model['loans']) == 1 else 'Сумма займов', _principal_fmt(total)),
-             ('Залоговая стоимость', _fmt(model['pledge'])),
-             (model['label'] or ('Рыночная стоимость' if model['kind'] == 'market' else 'Стоимость объекта'),
-              _fmt(model['valuation']) if model['kind'] is not None else '')]
+def _cards(p, model, top, principal=None, principal_label=None):
+    total = _total_principal(model) if principal is None else principal
+    items = [(principal_label or ('Сумма займа' if len(model['loans']) == 1 else 'Сумма займов'), _principal_fmt(total)),
+             ('Залоговая стоимость', _principal_fmt(model['pledge'])),
+             (model['label'] or ('Рыночная стоимость' if model['kind'] == 'market' else TARGET_LABEL),
+              _principal_fmt(model['valuation']) if model['kind'] is not None else '')]
+    items = [(label, amount) for label, amount in items if amount]
+    if not items:
+        return top
+    width = (A-8*(len(items)-1))/len(items)
     for index, (label, amount) in enumerate(items):
         x = L+index*(width+8)
         p.rect(x, top, width, 63, PANEL)
         _label(p, label, x+10, top+19, width-20, 10.5, True, DARK)
-        if amount:
-            _label(p, amount+' млн ₽', x+10, top+48, width-20, 17, True, DARK)
+        _label(p, amount+' млн ₽', x+10, top+48, width-20, 17, True, DARK)
+    return top+63
 
 
 def _display_rows(rows):
@@ -482,27 +491,33 @@ def _display_rows(rows):
 def _table(p, calculation, model, top, row_height):
     _heading(p, 'Долг до и после платежей', top)
     y = top+15
-    columns = (L+7, L+203, L+294, L+399, R-9)
+    has_coverage = model['pledge'] is not None
+    columns = (L+7, L+203, L+294, L+399, R-9) if has_coverage else (L+7, L+236, L+376, R-9)
+    labels = ('Дата', 'До платежа', 'Платёж', 'После платежа')
+    if has_coverage:
+        labels += ('Залог − долг*',)
     p.rect(L, y, A, row_height, '#F0F5F9')
-    for index, (x, cell) in enumerate(zip(columns, ('Дата', 'До платежа', 'Платёж', 'После платежа', 'Залог − долг*'))):
+    for index, (x, cell) in enumerate(zip(columns, labels)):
         _label(p, cell, x, y+row_height/2+4, 102, 10, True, GRAY, right=index != 0)
     y += row_height
-    all_rows = calculation['rows'] if calculation else []
+    all_rows = calculation['rows']
     displayed = _display_rows(all_rows)
     for row in displayed:
         coverage = row['coverage']
         cells = (row['date'].strftime('%d.%m.%Y'), _fmt(row['before']), _fmt(row['payment']),
-                 _fmt(row['after']), ('+' if coverage > ZERO else '')+_fmt(coverage) if coverage is not None else '')
+                 _fmt(row['after']))
+        if has_coverage:
+            cells += (('+' if coverage > ZERO and not _fmt(coverage).startswith('<') else '')+_fmt(coverage),)
         for index, (x, cell) in enumerate(zip(columns, cells)):
             _label(p, cell, x, y+row_height/2+4, 102, 11, index == 0, right=index != 0)
         y += row_height
         p.rule(L, y, R, GRID, .75)
-    if model['pledge'] is not None and calculation:
+    if has_coverage:
         p.lab('* Разница между залоговой стоимостью и долгом после платежа по графику.', L, y+21, 10, color=GRAY)
     if len(displayed) < len(all_rows):
         p.lab(f'Показано {len(displayed)} из {len(all_rows)} дат выплат. Все выплаты учтены в графике.', L, y+34, 10, color=GRAY)
         return y+63
-    return y+50
+    return y+(50 if has_coverage else 30)
 
 
 def _rates(loans, key, fallback):
@@ -523,19 +538,23 @@ def _notes(calculation):
                         if len(loans)>1 else 'До первого пропуска все сценарии совпадают. Затем применяется повышенная ставка.')
         lines.append((opening_note, True))
     if all_late:
-        if len(loans) == 1 or len({(loan['base'], loan['elevated']) for loan in loans}) == 1:
-            verb = 'растёт' if loans[0]['elevated'] > loans[0]['base'] else 'остаётся неизменной'
-            text = '¹ Если платежей нет, ставка '+verb+' с '+_pct(loans[0]['base'])+' до '+_pct(loans[0]['elevated'])+' '
-            text += ', '.join('по займу на '+_principal_fmt(loan['principal'])+' млн ₽'+
-                              (' с ' if i == 0 else ' — с ')+
-                              (loan['payments'][0][0]+timedelta(days=1)).strftime('%d.%m.%Y') for i,loan in enumerate(loans))+'.'
-        else:
-            text = '¹ После первого пропуска '+', '.join(
-                'по займу на '+_principal_fmt(loan['principal'])+' млн ₽ ставка '+_pct(loan['base'])+' → '+
-                _pct(loan['elevated'])+' с '+(loan['payments'][0][0]+timedelta(days=1)).strftime('%d.%m.%Y')
-                for loan in loans)+'.'
+        by_rates = defaultdict(lambda: defaultdict(list))
+        for loan in loans:
+            trigger = loan['payments'][0][0]+timedelta(days=1)
+            by_rates[(loan['base'], loan['elevated'])][trigger].append(loan['principal'])
+        changes = []
+        for (base, elevated), by_date in by_rates.items():
+            rate = ('ставка растёт с '+_pct(base)+' до '+_pct(elevated) if elevated > base
+                    else 'ставка сохраняется на уровне '+_pct(base))
+            terms = []
+            for trigger, amounts in sorted(by_date.items()):
+                subject = ('по займу на ' if len(amounts) == 1
+                           else f'по {len(amounts)} займам на общую сумму ')
+                terms.append(subject+_principal_fmt(sum(amounts, ZERO))+' млн ₽ с '+trigger.strftime('%d.%m.%Y'))
+            changes.append(rate+' '+', '.join(terms))
+        text = '¹ Если платежей нет, '+'. '.join((changes[0], *(change.capitalize() for change in changes[1:])))+'.'
         regular = {_pct(loan['base']) for loan in loans}
-        usual = next(iter(regular)) if len(regular) == 1 else 'обычной ставки'
+        usual = 'ставки '+next(iter(regular)) if len(regular) == 1 else 'обычной ставки'
         lines.append((text+' Жёлтая линия показывает долг при сохранении '+usual+'.', False))
     elif all_regular:
         lines.append(('Жёлтая линия показывает долг при сохранении обычной ставки.', False))
@@ -560,8 +579,6 @@ def _wrap(p, text, size, bold):
 
 def _chart(p, calculation, model, top):
     _heading(p, 'Долг и стоимость залога по месяцам', top)
-    if not calculation:
-        return
     series = calculation['series']
     has_flat = series[-1]['flat'] is not None
     has_late = series[-1]['late'] is not None
@@ -569,15 +586,26 @@ def _chart(p, calculation, model, top):
     legend = [(36,'Долг по графику',PLAN,()), (162,'Основной долг',GRAY,(3,2))]
     if model['pledge'] is not None:
         legend.append((285,'Залог',PLEDGE,()))
-    if has_flat or has_late:
-        p.lab('Без выплат',363,top+25,10,color=INK)
-        if has_flat:
-            legend.append((430,_rates(calculation['loans'],'base','Обычная'),FLAT,()))
-        if has_late:
-            legend.append((493,_rates(calculation['loans'],'elevated','Повышенная')+'¹',LATE,()))
     for x,label,color,dash in legend:
         _line(p,x,top+21,x+17,top+21,color,2,dash)
-        _label(p,label,x+22,top+25,R-x-22 if x>=430 else 110,10,x>=430)
+        _label(p,label,x+22,top+25,110,10)
+    if has_flat or has_late:
+        scenarios = []
+        if has_flat:
+            scenarios.append((430, _rates(calculation['loans'],'base','Обычная'), FLAT))
+        if has_late:
+            scenarios.append((493, _rates(calculation['loans'],'elevated','Повышенная')+'¹', LATE))
+        # Distinct rates need the full legend names. Use the spare line above the plot.
+        second_line = any(p.stringWidth(label, 'BodyBold', 10) > min(41, R-x-22)
+                          for x,label,_ in scenarios)
+        legend_y = top+42 if second_line else top+25
+        heading_x = L if second_line else 363
+        p.lab('Без выплат',heading_x,legend_y,10,color=INK)
+        for x,label,color in scenarios:
+            if second_line:
+                x = 103 if color == FLAT else 200
+            _line(p,x,legend_y-4,x+17,legend_y-4,color,2)
+            _label(p,label,x+22,legend_y,R-x-22,10,True)
     note_rows = []
     for text, bold in _notes(calculation):
         size = 10.3 if bold else 10.4
@@ -709,16 +737,141 @@ def _chart(p, calculation, model, top):
         baseline+=4
 
 
+def _known_values(model, data):
+    """Display sourced package valuations even when the form section is incomplete."""
+    model = dict(model)
+    if 'properties' in data:
+        if model['pledge'] is None:
+            pledge = value_for(data, 'pledge')
+            model['pledge'] = Decimal(str(pledge)) if pledge is not None else None
+        if model['kind'] in (None, 'market') and (model['valuation'] is None or model['kind'] is None):
+            market = value_for(data, 'market')
+            if market is not None:
+                model.update(kind='market', valuation=Decimal(str(market)),
+                             label='Рыночная стоимость', chart_label='Рыночная стоимость')
+    return model
+
+
+def _facts(p, rows, title, top):
+    if not rows:
+        return top
+    p.lab(title, L, top+15, 15, True, INK)
+    y = top+25
+    for label, value in rows:
+        p.rule(L, y, R, GRID, .75)
+        height = max(p.para(label, L, y+5, 147, 10.5, True, GRAY, justify=False),
+                     p.para(value, L+159, y+5, A-159, 11, justify=False))
+        y += height+10
+    p.rule(L, y, R, GRID, .75)
+    return y+17
+
+
+def _partial_terms(model, principal):
+    groups = defaultdict(list)
+    for index, loan in enumerate(model['loans'], 1):
+        terms = []
+        if loan['principal'] is not None and (len(model['loans']) > 1 or loan['principal'] != principal):
+            terms.append('Основной долг '+_principal_fmt(loan['principal'])+' млн ₽')
+        if loan['issue'] is not None:
+            terms.append('Выдача '+loan['issue'].strftime('%d.%m.%Y'))
+        if loan['base'] is not None:
+            terms.append('Ставка '+_pct(loan['base'])+' годовых')
+        if loan['elevated'] is not None:
+            terms.append('При просрочке '+_pct(loan['elevated'])+' годовых')
+        dates = [due for due, _, _ in loan['payments'] if due is not None]
+        if dates:
+            terms.append('Указанная дата выплаты '+dates[0].strftime('%d.%m.%Y') if len(dates) == 1
+                         else 'Указанные даты выплат с '+dates[0].strftime('%d.%m.%Y')+
+                         ' по '+dates[-1].strftime('%d.%m.%Y'))
+        if terms:
+            groups[tuple(terms)].append(index)
+    return [('Договор '+str(indexes[0]) if len(indexes) == 1 else 'Договоры '+', '.join(map(str, indexes)),
+             '. '.join(terms)+'.') for terms, indexes in groups.items()]
+
+
+def _partial_payments(model):
+    rows = []
+    for index, loan in enumerate(model['loans'], 1):
+        for payment_index, (due, principal, interest) in enumerate(loan['payments'], 1):
+            if principal is None and interest is None:
+                continue
+            label = (due.strftime('%d.%m.%Y') if due is not None else f'Платёж {payment_index}')
+            if len(model['loans']) > 1:
+                label += f', договор {index}'
+            components = []
+            if principal is not None:
+                components.append('Основной долг '+_principal_fmt(principal)+' млн ₽')
+            if interest is not None:
+                components.append('Проценты '+_principal_fmt(interest)+' млн ₽')
+            rows.append((label, '. '.join(components)+'.', (principal or ZERO)+(interest or ZERO)))
+    if len(rows) <= 6:
+        return [(label, value) for label, value, _ in rows], len(rows)
+    last = len(rows)-1
+    indexes = {0, last, *(round(last*fraction/4) for fraction in (1, 2, 3)),
+               max(range(len(rows)), key=lambda index: rows[index][2])}
+    return [(rows[index][0], rows[index][1]) for index in sorted(indexes)], len(rows)
+
+
+def gallery_link_title(review):
+    gallery = review.get('gallery', {})
+    has_map = bool(gallery.get('map'))
+    has_photos = any(group.get('photos') for group in gallery.get('groups', []))
+    if has_map and has_photos:
+        return 'Карта и фототаблица объекта залога'
+    if has_map:
+        return 'Карта объекта залога'
+    if has_photos:
+        return 'Фототаблица объекта залога'
+    return 'Объект залога'
+
+
+def _partial(p, review, model, top):
+    cover = p.data.get('sections', {}).get('cover', {}).get('fields', {})
+    confirmed_principal = fact_amount(cover.get('amount', {}))
+    confirmed_principal = Decimal(str(confirmed_principal)) if confirmed_principal is not None else None
+    total = _total_principal(model)
+    principal = confirmed_principal if confirmed_principal is not None else total
+    label = ('Сумма по условиям займа' if confirmed_principal is not None
+             else 'Сумма по указанным договорам')
+    end = _cards(p, model, top, principal, label)
+    top = end+17 if end > top else top
+    terms = _partial_terms(model, principal)
+    top = _facts(p, terms, 'Известные условия займа', top)
+    rows, count = _partial_payments(model)
+    top = _facts(p, rows, 'Известные выплаты', top)
+    if len(rows) < count:
+        p.lab(f'Показано {len(rows)} из {count} строк с известными суммами.', L, top-6, 10, color=GRAY)
+        top += 13
+    summary = review.get('cover', {})
+    project = p.data.get('sections', {}).get('project', {}).get('fields', {})
+    purpose = summary.get('project_summary') or _project_value(project.get('purpose'))
+    security = summary.get('collateral_summary') or _project_value(cover.get('security_terms'))
+    context = [(label, value) for label, value in (('Обеспечение', security), ('Цель займа', purpose))
+               if isinstance(value, str) and value.strip()]
+    top = _facts(p, context, 'Обеспечение и проект' if security and purpose else
+                 'Сведения об обеспечении' if security else 'Сведения о проекте', top)
+    if top+14 > 789:
+        raise ReportError('Сведения о займе и ссылка на карту не помещаются на третьей странице')
+    p.link(gallery_link_title(review),'album',L,top+7,numbered=True)
+
+
 def render(p, review):
-    """Draw the approved third page; missing figures are left blank in a draft."""
+    """Draw the approved third page using only available facts and calculations."""
     model, _ = _read(review)
     calculation = calculate(review)
+    model = _known_values(model, p.data)
     p.new('collateral','Долг и стоимость залога',category='Обеспечение')
     top=max(p.t,118)
+    if calculation is None:
+        _partial(p, review, model, top)
+        return
+    if model['pledge'] is not None:
+        for row in calculation['rows']:
+            row['coverage'] = model['pledge']-row['after']
     _cards(p,model,top)
-    count=len(_display_rows(calculation['rows'])) if calculation else 0
+    count=len(_display_rows(calculation['rows']))
     row_height=25 if count<=3 else max(17,25-(count-3)*2)
     link_y=_table(p,calculation,model,top+97,row_height)
-    p.link('Карта и фототаблица объекта залога','album',L,link_y-1,numbered=True)
+    p.link(gallery_link_title(review),'album',L,link_y-1,numbered=True)
     p.rule(L,link_y+13,R,GRID,.75)
     _chart(p,calculation,model,link_y+36)

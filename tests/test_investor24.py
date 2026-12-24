@@ -7,11 +7,12 @@ from pypdf import PdfReader
 import unittest
 
 import test_investor_gallery as gallery
+from test_investor_exposure import MILLION_RUB_UNIT, RUBLE_UNIT
 from investor_end_data import EXCLUSIONS
 from investor_exposure import payments
 from investor_layout08 import build_current
 from investor_review24 import LAYOUT_VERSION, SECTIONS, empty, skeleton
-from investor_start24 import _schedule_rows, budget_review
+from investor_start24 import _schedule_rows, budget_review, rub, template as start_template
 from investor_summary import template
 from render_report import ReportError
 
@@ -75,6 +76,42 @@ class InvestorCurrentTests(unittest.TestCase):
         self.assertEqual(pdf.metadata['/ReviewStatus'], 'final')
         self.assertEqual([pdf.get_destination_page_number(item) for item in pdf.outline], list(range(7)))
         return pdf
+
+    def test_flow_totals_skip_unknown_labels_and_keep_zero_values(self):
+        from investor_pdf import InvestorPages
+        from investor_summary import _flow_totals
+        from render_report import load_assets
+
+        empty = dict(gross=None, net=None, rows=[], out=dict.fromkeys(
+            ('total', 'debt_payments', 'own_transfers', 'taxes', 'other')))
+        zero = Decimal(0)
+        for name, flow, present, absent in (
+                ('empty', empty, (), (MILLION_RUB_UNIT, 'Поступления', 'Списания')),
+                ('incoming', {**empty, 'net': zero, 'rows': [{**dict.fromkeys(EXCLUSIONS), 'loans': zero}]},
+                 ('Чистый оборот', 'Кредиты и займы', '0,000', MILLION_RUB_UNIT),
+                 ('Поступления', 'Списания', 'Собственные средства', 'Возвраты и прочие исключения')),
+                ('outgoing', {**empty, 'out': {**empty['out'], 'debt_payments': zero}},
+                 ('Платежи по кредитам и займам', '0,000', MILLION_RUB_UNIT),
+                 ('Списания', 'Поступления', 'Налоги и сборы', 'Переводы на свои счета', 'Прочие списания')),
+                ('both', {**empty, 'gross': zero, 'net': zero,
+                          'out': {**empty['out'], 'total': zero, 'debt_payments': zero}},
+                 ('Поступления', 'Списания', 'Чистый оборот', 'Платежи по кредитам и займам', MILLION_RUB_UNIT),
+                 ('Кредиты и займы', 'Переводы на свои счета', 'Налоги и сборы', 'Прочие списания'))):
+            with self.subTest(name=name):
+                p = InvestorPages({'title':'Учебный проект','subject':'Условный заёмщик',
+                                   'as_of':self.data['as_of'], 'demo':True}, load_assets())
+                p.report24 = True
+                p.new('financial', 'Учебные обороты')
+                top = p.t
+                end = _flow_totals(p, flow, top, 11)
+                self.assertEqual(end == top, name == 'empty')
+                p.end()
+                pdf = PdfReader(BytesIO(p.pages[0]['data']))
+                text = ' '.join(pdf.pages[0].extract_text().split())
+                for label in present:
+                    self.assertIn(label, text)
+                for label in absent:
+                    self.assertNotIn(label, text)
 
     def test_company_layout_and_budget_stays_in_proof(self):
         self.data['persons'][0]['roles'] = ['borrower']
@@ -163,3 +200,93 @@ class InvestorCurrentTests(unittest.TestCase):
             validate(self.review, self.data)
         rows[0]['item'] = 'Иная смета'
         self.assertEqual(validate(self.review, self.data), [])
+
+
+class InvestorStartTests(unittest.TestCase):
+    def setUp(self):
+        fixture = InvestorCurrentTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        self.data, self.review, self.base, self.fact = (
+            fixture.data, fixture.review, fixture.base, fixture.fact)
+
+    def render(self):
+        content, gaps = build_current(self.data, self.base, review=self.review)
+        pdf = PdfReader(BytesIO(content))
+        self.assertEqual(len(pdf.pages), 7)
+        self.assertEqual(pdf.metadata['/ReviewStatus'], 'draft')
+        self.assertEqual([pdf.get_destination_page_number(item) for item in pdf.outline], list(range(7)))
+        annotations = [a.get_object() for a in pdf.pages[0].get('/Annots', [])]
+        self.assertEqual([pdf.get_page_number(a['/Dest'][0].get_object()) for a in annotations], [1, 2, 6])
+        return [' '.join(page.extract_text().split()) for page in pdf.pages[:2]], gaps
+
+    def test_title_rounding_and_exact_budget(self):
+        for value, expected, unit in (
+                (Decimal('1234567.89'), '1,235', MILLION_RUB_UNIT),
+                (Decimal('1200500'), '1,201', MILLION_RUB_UNIT),
+                (Decimal('10000000'), '10', MILLION_RUB_UNIT),
+                (Decimal(0), '0', MILLION_RUB_UNIT),
+                (Decimal('500'), '0,001', MILLION_RUB_UNIT),
+                (Decimal('499.99'), '499,99', RUBLE_UNIT),
+                (Decimal(1), '1,00', RUBLE_UNIT)):
+            with self.subTest(value=value):
+                self.assertEqual(rub(value, million=True).split(' ', 1), [expected, unit])
+        self.assertEqual(rub(Decimal('1234567.89')), '1 234 567,89')
+        rows = self.review['project']['budget'][0]['items']
+        rows[0]['amount'], rows[1]['amount'] = 1234567.89, 500.01
+        self.data['properties'][0]['fields']['pledge_value'] = self.fact(16800000, '₽')
+        pages, _ = self.render()
+        page2 = pages[1]
+        for expected in ('1 234 567,89', '500,01', '1 235 067,90', f'12 000 000 {RUBLE_UNIT}'):
+            self.assertIn(expected, page2)
+        self.assertNotIn(MILLION_RUB_UNIT, page2)
+
+    def test_missing_ip_does_not_render_empty_blocks(self):
+        absent = {'status': 'unknown', 'value': None, 'sources': []}
+        self.data['persons'][0].update(kind='ip', name='Учебный предприниматель')
+        cover = self.data['sections']['cover']
+        for key in ('amount', 'rate', 'term', 'repayment'):
+            cover['fields'][key] = absent.copy()
+        cover['image'] = None
+        self.review['cover'] = start_template()['cover']
+        self.review['project'] = start_template()['project']
+        self.review['exposure'] = {}
+        self.data['properties'][0]['fields']['pledge_value'] = absent.copy()
+        self.data['project_return'] = {'valuations': {'pledge': absent.copy()}}
+        source = self.data['sections']['project']
+        for key in source['fields']:
+            source['fields'][key] = absent.copy()
+        source.update(budget=[], milestones=[])
+        source['fields']['purpose'] = self.fact('Пополнение оборотных средств.')
+        source['fields']['repayment_source'] = self.fact('Выручка от продажи товаров.')
+        # Avoid conflicting calculations on other pages of this incomplete fixture.
+        self.review['summary'] = {}
+        pages, gaps = self.render()
+        for label in ('Сумма займа', 'Ставка', 'Срок', 'Погашение', 'Залоговая стоимость'):
+            self.assertNotIn(label, pages[0])
+        for label in ('На что нужны займы', 'Условия займов', 'Условия займа', 'График погашения',
+                      'Примерный график реализации проекта', 'Бюджет проекта'):
+            self.assertNotIn(label, pages[1])
+        self.assertIn('ОБРАЗЕЦ', pages[0])
+        self.assertIn('Финансирование проекта', pages[1])
+        self.assertIn('Пополнение оборотных средств.', pages[1])
+        self.assertIn('Выручка от продажи товаров.', pages[1])
+        self.assertIn('Сумма займа на обложке', gaps)
+        self.assertIn('Изображение на обложке', gaps)
+
+    def test_partial_plan_and_budget_preserve_known_entries(self):
+        self.review['project']['plan'] = [dict(date=None, event='Подготовка помещения.'),
+                                          dict(date=None, event=None)]
+        self.review['project']['budget'] = [dict(title='Известные статьи', items=[
+            dict(item='Материалы', amount=None), dict(item='Доставка', amount=Decimal(0)),
+            dict(item=None, amount=None)]), dict(title='Пустая группа', items=[dict(item=None, amount=None)])]
+        pages, gaps = self.render()
+        page2 = pages[1]
+        self.assertIn('Подготовка помещения.', page2)
+        self.assertIn('Известные статьи', page2)
+        self.assertIn('Материалы', page2)
+        self.assertIn('Доставка 0', page2)
+        self.assertNotIn('Пустая группа', page2)
+        self.assertNotIn('Известные статьи 0', page2)
+        self.assertIn('project.budget[0].items[0].amount', gaps)
+

@@ -549,14 +549,35 @@ def check_escrow(data, agreement):
 def check_private_pdf(reader, config):
     from urllib.parse import unquote
     import unicodedata
+    from pypdf.generic import IndirectObject
 
     def compact(value):
         s = unicodedata.normalize('NFKC',unquote(str(value))).casefold().replace('ё','е')
         return re.sub(r'[\W_]+','',s)
 
+    def pdf_text(value, active):
+        if not isinstance(value, (IndirectObject, dict, list, tuple)):
+            return str(value)
+        identity = id(value)
+        if identity in active:
+            return ''
+        active.add(identity)
+        try:
+            if isinstance(value, IndirectObject):
+                target = value.get_object()
+                if isinstance(target, dict) and target.get('/Type') in ('/Page', '/Pages'):
+                    # Page destinations are references. Page text and annotations are checked below.
+                    return ''
+                return pdf_text(target, active)
+            if isinstance(value, dict):
+                return ' '.join(pdf_text(part, active) for item in value.items() for part in item)
+            return ' '.join(pdf_text(item, active) for item in value)
+        finally:
+            active.remove(identity)
+
     terms = [compact(v) for v in config['private_terms']]
     def verify(value):
-        normalized = compact(value)
+        normalized = compact(pdf_text(value, set()))
         if any(term in normalized for term in terms):
             raise ValueError('В PDF остались данные заказчика. Проверьте текст, подписи и ссылки')
     verify(reader.metadata)
