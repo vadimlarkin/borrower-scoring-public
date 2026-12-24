@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "files": {
     "SKILL.md": "f23efd8eede891e74c6ef5a06e0c3701ce31ffb4ec7301f05d5e049fe9c9b98c",
-    "VERSION": "a66780da23103beaf12432b418508966b31a2a3a787f9468a5b6cdaa8667c1ef",
+    "VERSION": "aaf6721dc37c40b4233accfc081f25776ff3bd1d2a4b9d5cea760d1c2cf86665",
     "agents/openai.yaml": "4f6a400e6501cf64c3631508a289b0e0257792a77fc9a572b6bddd32d9b93838",
     "assets/report/approval.json": "9acde4514ed811ce895b820c78ec11a5a6b7d7e33cd4b15a72d7abad590ab804",
     "modules/appraisal/references/calculation.md": "d4fc817415f4afa693e5c6ae8533d0e49b5ebf57a6ea9dac4267b320478747a8",
