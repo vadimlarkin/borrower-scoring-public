@@ -1,0 +1,240 @@
+{
+  "cover": {
+    "repayment_type": null,
+    "return_source": null,
+    "project_summary": null,
+    "borrower_summary": null,
+    "documents": null,
+    "photo_orientation": null
+  },
+  "project": {
+    "title": null,
+    "borrower": null,
+    "terms": {
+      "purpose": null,
+      "principal": null,
+      "maturity": null,
+      "rate": null,
+      "overdue_rate": null,
+      "repayment": null,
+      "interest": null,
+      "source": null
+    },
+    "budget": [
+      {
+        "item": null,
+        "amount": null
+      }
+    ],
+    "budget_note": null,
+    "plan": [
+      {
+        "date": null,
+        "event": null
+      }
+    ],
+    "payments": {
+      "principal": null,
+      "interest": null,
+      "total": null
+    },
+    "evidence": {}
+  },
+  "collateral": {
+    "address": null,
+    "price": {
+      "kind": null,
+      "label": null,
+      "value": null,
+      "note": null,
+      "chart_label": null
+    },
+    "pledge": {
+      "value": null,
+      "note": null
+    },
+    "debt": {
+      "kind": null,
+      "scope": null,
+      "points": [
+        {
+          "date": null,
+          "principal": null
+        }
+      ],
+      "due_amount": null,
+      "late": {
+        "date": null,
+        "amount": null
+      }
+    },
+    "rights": {
+      "subject": null,
+      "owner": null,
+      "encumbrances": null,
+      "registration": null,
+      "guarantor": null
+    },
+    "comment": null
+  },
+  "album": {
+    "address": null,
+    "details": null,
+    "groups": [
+      {
+        "title": null,
+        "photos": [
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          },
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          },
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          }
+        ]
+      },
+      {
+        "title": null,
+        "photos": [
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          },
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          },
+          {
+            "property_id": null,
+            "photo_index": null,
+            "caption": null
+          }
+        ]
+      }
+    ],
+    "note_title": null,
+    "note": null
+  },
+  "parties": {
+    "related_bfo": [],
+    "check_period": null,
+    "score_date": null,
+    "roles": {},
+    "activity": null,
+    "checks": {
+      "registration": {
+        "result": null,
+        "source": null
+      },
+      "bankruptcy": {
+        "result": null,
+        "source": null
+      },
+      "enforcement": {
+        "result": null,
+        "source": null
+      },
+      "arbitration": {
+        "result": null,
+        "source": null
+      },
+      "civil": {
+        "result": null,
+        "source": null
+      },
+      "registries": {
+        "result": null,
+        "source": null
+      },
+      "credit": {
+        "result": null,
+        "source": null
+      }
+    }
+  },
+  "finance": {
+    "start": null,
+    "end": null,
+    "accounts": null,
+    "bki_date": null,
+    "bki_debt": null,
+    "bki_overdue": null,
+    "rate": null,
+    "term": null,
+    "purpose": null,
+    "pledge": null,
+    "gross_receipts": null,
+    "net_credit_turnover": null,
+    "monthly": [
+      {
+        "month": null,
+        "gross": null,
+        "loans": null,
+        "own": null,
+        "cash": null,
+        "repayment": null,
+        "refund": null,
+        "bonus": null,
+        "other": null,
+        "net": null
+      }
+    ],
+    "outgoing": {
+      "total": null,
+      "debt_payments": null,
+      "own_transfers": null,
+      "taxes": null
+    },
+    "flows_note": null,
+    "bank_debt": null,
+    "other_debt": null,
+    "estimated_nonbank": [],
+    "debt_basis": null,
+    "debt_note": null,
+    "new_loan": {
+      "principal": null,
+      "interest": null,
+      "total": null,
+      "plan": [
+        {
+          "date": null,
+          "amount": null
+        }
+      ]
+    },
+    "summary": null
+  },
+  "conclusion": {
+    "intro": null,
+    "basis": null,
+    "planned_receipts": null,
+    "scheduled_payments": null,
+    "factors": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "asof": null,
+    "debts": [
+      {
+        "contract": null,
+        "balance": null,
+        "overdue": null,
+        "maturity": null
+      }
+    ],
+    "total": null,
+    "overdue_asof": null
+  }
+}

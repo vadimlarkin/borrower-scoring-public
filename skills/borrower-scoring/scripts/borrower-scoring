@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+skill_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ ! -f "$skill_root/runtime/src/borrower_scoring/__init__.py" ]]; then
+  printf '%s\n' 'Установочный снимок неполный: отсутствует runtime сборщика.' >&2
+  exit 2
+fi
+exec bash "$skill_root/runtime/scripts/borrower-scoring" "$@"

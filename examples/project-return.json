@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "mode": "full",
+  "report_id": "PROJECT-RETURN-DEMO",
+  "title": "Учебный расчёт проектного возврата",
+  "subject": "Обезличенная проектная сделка",
+  "as_of": "2026-01-01",
+  "demo": true,
+  "sources": [
+    {
+      "id": "DEAL",
+      "title": "Учебные условия, не реальная сделка",
+      "document_date": "2026-01-01",
+      "obtained_at": "2026-01-01T10:00:00+03:00",
+      "locator": "examples/project-return.json"
+    }
+  ],
+  "project_return": {
+    "schema_version": 1,
+    "repayment_source": {
+      "status": "confirmed",
+      "value": "Плановая продажа объекта",
+      "sources": [
+        "DEAL"
+      ]
+    },
+    "day_count": {
+      "status": "confirmed",
+      "value": "actual_365_fixed",
+      "sources": [
+        "DEAL"
+      ]
+    },
+    "issue_day": {
+      "status": "confirmed",
+      "value": "exclude",
+      "sources": [
+        "DEAL"
+      ]
+    },
+    "repayment_day": {
+      "status": "confirmed",
+      "value": "include",
+      "sources": [
+        "DEAL"
+      ]
+    },
+    "opening_cash": {
+      "status": "confirmed",
+      "value": 0,
+      "sources": [
+        "DEAL"
+      ]
+    },
+    "tranches": [
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-01-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 1000000,
+          "sources": [
+            "DEAL"
+          ]
+        }
+      },
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-02-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 500000,
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ],
+    "repayments": [
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-02-10",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "principal": {
+          "status": "confirmed",
+          "value": 100000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "interest": {
+          "status": "confirmed",
+          "value": 10000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "charges": {
+          "status": "confirmed",
+          "value": 0,
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ],
+    "rates": [
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-01-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "annual_percent": {
+          "status": "confirmed",
+          "value": 36.5,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "basis": {
+          "status": "confirmed",
+          "value": "Обычная годовая ставка из учебных условий",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      },
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-03-02",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "annual_percent": {
+          "status": "confirmed",
+          "value": 73,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "basis": {
+          "status": "confirmed",
+          "value": "Повышенная годовая ставка с 2 марта по учебному условию",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ],
+    "costs": [
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-01-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 1000000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "basis": {
+          "status": "confirmed",
+          "value": "Затраты на приобретение",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      },
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-02-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 390000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "basis": {
+          "status": "confirmed",
+          "value": "Ремонт, включая комиссию выдачи по условиям",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ],
+    "receipts": [],
+    "debt_charges": [
+      {
+        "date": {
+          "status": "confirmed",
+          "value": "2026-03-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 2000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "basis": {
+          "status": "confirmed",
+          "value": "Документально заданное удержание при погашении",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ],
+    "valuations": {
+      "market": {
+        "status": "confirmed",
+        "value": 2000000,
+        "sources": [
+          "DEAL"
+        ]
+      },
+      "pledge": {
+        "status": "confirmed",
+        "value": 1400000,
+        "sources": [
+          "DEAL"
+        ]
+      },
+      "cost": {
+        "status": "confirmed",
+        "value": 1390000,
+        "sources": [
+          "DEAL"
+        ]
+      }
+    },
+    "scenarios": [
+      {
+        "id": "on_time",
+        "label": {
+          "status": "confirmed",
+          "value": "Продажа в срок",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "date": {
+          "status": "confirmed",
+          "value": "2026-03-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_date": {
+          "status": "confirmed",
+          "value": "2026-03-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_amount": {
+          "status": "confirmed",
+          "value": 2000000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_expenses": {
+          "status": "confirmed",
+          "value": 100000,
+          "sources": [
+            "DEAL"
+          ]
+        }
+      },
+      {
+        "id": "late",
+        "label": {
+          "status": "confirmed",
+          "value": "Поздняя продажа",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "date": {
+          "status": "confirmed",
+          "value": "2026-04-01",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_date": {
+          "status": "confirmed",
+          "value": "2026-04-05",
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_amount": {
+          "status": "confirmed",
+          "value": 1900000,
+          "sources": [
+            "DEAL"
+          ]
+        },
+        "sale_expenses": {
+          "status": "confirmed",
+          "value": 100000,
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    ]
+  },
+  "sections": {
+    "project": {
+      "fields": {
+        "purpose": {
+          "status": "confirmed",
+          "value": "Приобретение и ремонт объекта для последующей продажи",
+          "sources": [
+            "DEAL"
+          ]
+        }
+      }
+    }
+  }
+}

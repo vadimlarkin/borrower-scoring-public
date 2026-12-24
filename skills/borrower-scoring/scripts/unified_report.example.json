@@ -1,0 +1,1576 @@
+{
+  "schema_version": 1,
+  "mode": "full",
+  "report_id": "DEMO-001",
+  "title": "Заём на учебный проект",
+  "subject": "ООО «Пример Демо»",
+  "as_of": "2026-11-17",
+  "demo": true,
+  "sources": [
+    {
+      "id": "D01",
+      "title": "Условный комплект исходных данных",
+      "document_date": "2026-11-10",
+      "obtained_at": "2026-11-10T12:00:00+03:00",
+      "locator": "Учебный пример, страница 1",
+      "revision": "demo-1"
+    },
+    {
+      "id": "BKI-DEMO",
+      "title": "Учебный кредитный отчёт",
+      "document_date": "2026-11-10",
+      "locator": "Учебный отчёт, страница 1",
+      "credit_report": {
+        "bureau": "Учебное БКИ",
+        "person_id": "company"
+      }
+    }
+  ],
+  "sections": {
+    "cover": {
+      "fields": {
+        "project_summary": {
+          "status": "confirmed",
+          "value": "Ремонт помещения для последующей продажи.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "borrower_summary": {
+          "status": "confirmed",
+          "value": "Демонстрационная компания. Все данные вымышлены.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 12000000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "rate": {
+          "status": "confirmed",
+          "value": 24,
+          "sources": [
+            "D01"
+          ],
+          "unit": "% годовых"
+        },
+        "term": {
+          "status": "confirmed",
+          "value": "12 месяцев",
+          "sources": [
+            "D01"
+          ]
+        },
+        "repayment": {
+          "status": "confirmed",
+          "value": "В конце срока",
+          "sources": [
+            "D01"
+          ]
+        },
+        "conclusion": {
+          "status": "confirmed",
+          "value": "Возврат основного долга зависит от продажи объекта. Фактический покупатель пока не установлен.",
+          "sources": [
+            "D01"
+          ]
+        }
+      },
+      "documents": [
+        {
+          "status": "confirmed",
+          "value": "Условная финансовая модель и сведения о сделке",
+          "sources": [
+            "D01"
+          ]
+        }
+      ]
+    },
+    "financial": {
+      "fields": {
+        "summary": {
+          "status": "confirmed",
+          "value": "Данные ниже являются учебными. Отдельные показатели отсутствуют.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "amount": {
+          "status": "confirmed",
+          "value": 12000000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "rate": {
+          "status": "confirmed",
+          "value": 24,
+          "sources": [
+            "D01"
+          ],
+          "unit": "% годовых"
+        },
+        "term": {
+          "status": "confirmed",
+          "value": "12 месяцев · в конце срока",
+          "sources": [
+            "D01"
+          ]
+        },
+        "chart_period": {
+          "status": "confirmed",
+          "value": "01.01.2026–31.10.2026 · млн ₽",
+          "sources": [
+            "D01"
+          ]
+        },
+        "debt_date": {
+          "status": "confirmed",
+          "value": "31.10.2026 · млн ₽",
+          "sources": [
+            "D01"
+          ]
+        },
+        "ratio_period": {
+          "status": "confirmed",
+          "value": "01.11.2025–31.10.2026",
+          "sources": [
+            "D01"
+          ]
+        },
+        "footnote": {
+          "status": "confirmed",
+          "value": "Текущий основной долг показан без рассматриваемого нового займа.",
+          "sources": [
+            "D01"
+          ]
+        }
+      },
+      "periods": [
+        {
+          "status": "confirmed",
+          "value": "2024",
+          "sources": [
+            "D01"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "2025",
+          "sources": [
+            "D01"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "10 мес. 2026",
+          "sources": [
+            "D01"
+          ]
+        }
+      ],
+      "balance_dates": [
+        {
+          "status": "confirmed",
+          "value": "2024-12-31",
+          "sources": [
+            "D01"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "2025-12-31",
+          "sources": [
+            "D01"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "2026-10-31",
+          "sources": [
+            "D01"
+          ]
+        }
+      ],
+      "statements": {
+        "revenue": [
+          {
+            "status": "confirmed",
+            "value": 1000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1200000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "operating_profit": [
+          {
+            "status": "confirmed",
+            "value": 1100000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1300000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "net_profit": [
+          {
+            "status": "confirmed",
+            "value": 1200000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1400000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "total_assets": [
+          {
+            "status": "confirmed",
+            "value": 1300000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "fixed_assets": [
+          {
+            "status": "confirmed",
+            "value": 1400000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1600000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "inventory": [
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1700000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "receivables": [
+          {
+            "status": "confirmed",
+            "value": 1600000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1800000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "cash": [
+          {
+            "status": "confirmed",
+            "value": 1700000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1900000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "long_term_investments": [
+          {
+            "status": "confirmed",
+            "value": 1800000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "short_term_investments": [
+          {
+            "status": "confirmed",
+            "value": 1900000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2100000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "equity": [
+          {
+            "status": "confirmed",
+            "value": 2000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2200000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "long_term_debt": [
+          {
+            "status": "confirmed",
+            "value": 2100000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2300000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "short_term_debt": [
+          {
+            "status": "confirmed",
+            "value": 2200000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2400000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ],
+        "accounts_payable": [
+          {
+            "status": "confirmed",
+            "value": 2300000,
+            "sources": [
+              "D01"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2500000,
+            "sources": [
+              "D01"
+            ]
+          },
+          null
+        ]
+      },
+      "cashflow": {
+        "revenue": {
+          "status": "confirmed",
+          "value": 1000000,
+          "sources": [
+            "D01"
+          ]
+        },
+        "net_credit_turnover": {
+          "status": "confirmed",
+          "value": 2000000,
+          "sources": [
+            "D01"
+          ]
+        },
+        "principal_paid": {
+          "status": "confirmed",
+          "value": 3000000,
+          "sources": [
+            "D01"
+          ]
+        },
+        "cash_interest_paid": {
+          "status": "confirmed",
+          "value": 4000000,
+          "sources": [
+            "D01"
+          ]
+        }
+      },
+      "current_debt": {
+        "bank_principal": {
+          "status": "confirmed",
+          "value": 1000000,
+          "sources": [
+            "D01"
+          ]
+        },
+        "unrelated_nonbank_principal": {
+          "status": "confirmed",
+          "value": 2000000,
+          "sources": [
+            "D01"
+          ]
+        },
+        "related_party_principal": {
+          "status": "confirmed",
+          "value": 3000000,
+          "sources": [
+            "D01"
+          ]
+        }
+      }
+    },
+    "conclusion": {
+      "fields": {
+        "summary": {
+          "status": "confirmed",
+          "value": "Возврат основного долга зависит от продажи помещения. В модели поступления после срока продажи создают дефицит на дату платежа.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "repayment_source": {
+          "status": "confirmed",
+          "value": "Планируемая продажа помещения. Договор с покупателем пока отсутствует.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "risks": {
+          "status": "confirmed",
+          "value": "Зависимость от срока продажи и фактической цены.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "limitations": {
+          "status": "confirmed",
+          "value": "Условная модель. Будущие поступления не подтверждены.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "requests": {
+          "status": "confirmed",
+          "value": "Подтвердить покупателя и условия расчётов.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "sale_on_time_balance": {
+          "status": "confirmed",
+          "value": 22510000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "late_sale_balance": {
+          "status": "confirmed",
+          "value": -2290000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        }
+      },
+      "obligations": [
+        {
+          "creditor": {
+            "status": "confirmed",
+            "value": "Банк Демо",
+            "sources": [
+              "D01"
+            ]
+          },
+          "principal": {
+            "status": "confirmed",
+            "value": 8000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "due": {
+            "status": "confirmed",
+            "value": "2028 год",
+            "sources": [
+              "D01"
+            ]
+          },
+          "security": {
+            "status": "confirmed",
+            "value": "Залог оборудования",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "creditor": {
+            "status": "confirmed",
+            "value": "Учебный небанковский кредитор",
+            "sources": [
+              "D01"
+            ]
+          },
+          "principal": {
+            "status": "confirmed",
+            "value": 1200000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "due": {
+            "status": "confirmed",
+            "value": "Сентябрь 2027",
+            "sources": [
+              "D01"
+            ]
+          },
+          "security": {
+            "status": "confirmed",
+            "value": "Без залога",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "creditor": {
+            "status": "confirmed",
+            "value": "Учебный Участник",
+            "sources": [
+              "D01"
+            ]
+          },
+          "principal": {
+            "status": "confirmed",
+            "value": 2000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "due": {
+            "status": "confirmed",
+            "value": "Декабрь 2028",
+            "sources": [
+              "D01"
+            ]
+          },
+          "security": {
+            "status": "confirmed",
+            "value": "Беспроцентный заём",
+            "sources": [
+              "D01"
+            ]
+          }
+        }
+      ]
+    },
+    "project": {
+      "fields": {
+        "purpose": {
+          "status": "confirmed",
+          "value": "Ремонт помещения и подготовка к продаже.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "budget": {
+          "status": "confirmed",
+          "value": 20000000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "own_funds": {
+          "status": "confirmed",
+          "value": 8000000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "use_of_funds": {
+          "status": "confirmed",
+          "value": "Ремонт, инженерные работы и резерв.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "repayment_source": {
+          "status": "confirmed",
+          "value": "Планируемая продажа готового помещения. Покупатель пока не установлен.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "dates": {
+          "status": "confirmed",
+          "value": "Работы с декабря 2026 года, продажа до октября 2027 года.",
+          "sources": [
+            "D01"
+          ]
+        },
+        "sale_on_time_balance": {
+          "status": "confirmed",
+          "value": 22510000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "late_sale_balance": {
+          "status": "confirmed",
+          "value": -2290000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        }
+      },
+      "budget": [
+        {
+          "item": {
+            "status": "confirmed",
+            "value": "Покупка помещения",
+            "sources": [
+              "D01"
+            ]
+          },
+          "amount": {
+            "status": "confirmed",
+            "value": 8000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "source": {
+            "status": "confirmed",
+            "value": "Собственные средства",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "item": {
+            "status": "confirmed",
+            "value": "Ремонт и отделка",
+            "sources": [
+              "D01"
+            ]
+          },
+          "amount": {
+            "status": "confirmed",
+            "value": 7400000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "source": {
+            "status": "confirmed",
+            "value": "Новый заём",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "item": {
+            "status": "confirmed",
+            "value": "Инженерные работы",
+            "sources": [
+              "D01"
+            ]
+          },
+          "amount": {
+            "status": "confirmed",
+            "value": 3100000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "source": {
+            "status": "confirmed",
+            "value": "Новый заём",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "item": {
+            "status": "confirmed",
+            "value": "Резерв",
+            "sources": [
+              "D01"
+            ]
+          },
+          "amount": {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "source": {
+            "status": "confirmed",
+            "value": "Новый заём",
+            "sources": [
+              "D01"
+            ]
+          }
+        }
+      ],
+      "milestones": [
+        {
+          "period": {
+            "status": "confirmed",
+            "value": "Декабрь 2026 – апрель 2027",
+            "sources": [
+              "D01"
+            ]
+          },
+          "event": {
+            "status": "confirmed",
+            "value": "Ремонт и инженерные работы",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "period": {
+            "status": "confirmed",
+            "value": "Май – июнь 2027",
+            "sources": [
+              "D01"
+            ]
+          },
+          "event": {
+            "status": "confirmed",
+            "value": "Приёмка работ",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "period": {
+            "status": "confirmed",
+            "value": "Июль – октябрь 2027",
+            "sources": [
+              "D01"
+            ]
+          },
+          "event": {
+            "status": "confirmed",
+            "value": "Поиск покупателя и продажа",
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "period": {
+            "status": "confirmed",
+            "value": "30.11.2027",
+            "sources": [
+              "D01"
+            ]
+          },
+          "event": {
+            "status": "confirmed",
+            "value": "Возврат основного долга и процентов",
+            "sources": [
+              "D01"
+            ]
+          }
+        }
+      ]
+    },
+    "turnover": {
+      "fields": {
+        "period": {
+          "status": "confirmed",
+          "value": "01.11.2025–31.10.2026, два расчётных счёта",
+          "sources": [
+            "D01"
+          ]
+        },
+        "summary": {
+          "status": "confirmed",
+          "value": "Показаны учебные поступления от покупателей. Собственные переводы и полученные займы исключены.",
+          "sources": [
+            "D01"
+          ]
+        }
+      },
+      "monthly_complete": true,
+      "monthly": [
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2025-11",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 5000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2025-12",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 5200000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-01",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 5400000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-02",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 5600000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-03",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 5800000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-04",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 6000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-05",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 6200000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-06",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 6400000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-07",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 6600000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-08",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 6800000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-09",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 7000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        },
+        {
+          "month": {
+            "status": "confirmed",
+            "value": "2026-10",
+            "sources": [
+              "D01"
+            ]
+          },
+          "receipts": {
+            "status": "confirmed",
+            "value": 7200000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "principal_paid": {
+            "status": "confirmed",
+            "value": 300000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "interest_paid": {
+            "status": "confirmed",
+            "value": 120000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          }
+        }
+      ],
+      "contracts": [
+        {
+          "counterparty": {
+            "status": "confirmed",
+            "value": "Заказчик Демо",
+            "sources": [
+              "D01"
+            ]
+          },
+          "amount": {
+            "status": "confirmed",
+            "value": 12000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "received": {
+            "status": "confirmed",
+            "value": 8000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "balance": {
+            "status": "confirmed",
+            "value": 4000000,
+            "sources": [
+              "D01"
+            ],
+            "unit": "₽"
+          },
+          "due": {
+            "status": "confirmed",
+            "value": "Декабрь 2026",
+            "sources": [
+              "D01"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "properties": [
+    {
+      "id": "P1",
+      "name": "Учебное помещение",
+      "fields": {
+        "type": {
+          "status": "confirmed",
+          "value": "Нежилое помещение",
+          "sources": [
+            "D01"
+          ]
+        },
+        "address": {
+          "status": "confirmed",
+          "value": "Учебная улица, 14, помещение 2",
+          "sources": [
+            "D01"
+          ]
+        },
+        "cadastral": {
+          "status": "confirmed",
+          "value": "DEMO-CAD-01",
+          "sources": [
+            "D01"
+          ]
+        },
+        "area": {
+          "status": "confirmed",
+          "value": 100,
+          "sources": [
+            "D01"
+          ],
+          "unit": "м²"
+        },
+        "condition": {
+          "status": "confirmed",
+          "value": "Требуется ремонт",
+          "sources": [
+            "D01"
+          ]
+        },
+        "communications": {
+          "status": "confirmed",
+          "value": "Электричество, вода и отопление",
+          "sources": [
+            "D01"
+          ]
+        },
+        "encumbrances": {
+          "status": "confirmed",
+          "value": "Учебная запись аренды на дату выписки",
+          "sources": [
+            "D01"
+          ]
+        },
+        "valuation_date": {
+          "status": "confirmed",
+          "value": "2026-11-10",
+          "sources": [
+            "D01"
+          ]
+        },
+        "market_value": {
+          "status": "confirmed",
+          "value": 24000000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        },
+        "pledge_value": {
+          "status": "confirmed",
+          "value": 16800000,
+          "sources": [
+            "D01"
+          ],
+          "unit": "₽"
+        }
+      },
+      "debt_chart": [
+        {
+          "date": {
+            "status": "confirmed",
+            "value": "2026-11-30",
+            "sources": [
+              "D01"
+            ]
+          },
+          "debt": {
+            "status": "confirmed",
+            "value": 12000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "market": {
+            "status": "confirmed",
+            "value": 24000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "pledge": {
+            "status": "confirmed",
+            "value": 16800000,
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "date": {
+            "status": "confirmed",
+            "value": "2027-05-31",
+            "sources": [
+              "D01"
+            ]
+          },
+          "debt": {
+            "status": "confirmed",
+            "value": 13440000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "market": {
+            "status": "confirmed",
+            "value": 24000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "pledge": {
+            "status": "confirmed",
+            "value": 16800000,
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "date": {
+            "status": "confirmed",
+            "value": "2027-11-30",
+            "sources": [
+              "D01"
+            ]
+          },
+          "debt": {
+            "status": "confirmed",
+            "value": 14880000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "market": {
+            "status": "confirmed",
+            "value": 24000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "pledge": {
+            "status": "confirmed",
+            "value": 16800000,
+            "sources": [
+              "D01"
+            ]
+          }
+        },
+        {
+          "date": {
+            "status": "confirmed",
+            "value": "2028-05-31",
+            "sources": [
+              "D01"
+            ]
+          },
+          "debt": {
+            "status": "confirmed",
+            "value": 17310000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "market": {
+            "status": "confirmed",
+            "value": 24000000,
+            "sources": [
+              "D01"
+            ]
+          },
+          "pledge": {
+            "status": "confirmed",
+            "value": 16800000,
+            "sources": [
+              "D01"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "persons": [
+    {
+      "id": "company",
+      "name": "ООО «Пример Демо»",
+      "kind": "legal",
+      "roles": [
+        "заёмщик"
+      ],
+      "identifier": {
+        "status": "confirmed",
+        "value": "DEMO-INN",
+        "sources": [
+          "D01"
+        ]
+      },
+      "score": {
+        "status": "confirmed",
+        "value": 742,
+        "sources": [
+          "BKI-DEMO"
+        ]
+      },
+      "checks": {}
+    },
+    {
+      "id": "person",
+      "name": "Учебный Участник",
+      "kind": "person",
+      "roles": [
+        "руководитель"
+      ],
+      "identifier": null,
+      "score": null,
+      "checks": {}
+    }
+  ],
+  "methodology": {
+    "legal": "D01",
+    "person": "D01"
+  }
+}

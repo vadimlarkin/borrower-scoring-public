@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "output_format": "json",
+  "deal_id": "technical-example-not-a-loan",
+  "project_dir": "/private/tmp/borrower-scoring-demo",
+  "template": null,
+  "confirmed": false,
+  "limits": {
+    "timeout_seconds": 45,
+    "max_pages": 1000
+  },
+  "participants": [
+    {
+      "id": "fts-public-example",
+      "kind": "legal",
+      "name": "ФНС России",
+      "inn": "7707329152",
+      "roles": [
+        "технический пример, не участник сделки"
+      ],
+      "previous_names": [],
+      "regions": [],
+      "courts": [],
+      "urls": [
+        "https://www.nalog.gov.ru/"
+      ],
+      "phones": [],
+      "source_refs": [
+        "https://egrul.nalog.ru/"
+      ],
+      "applicability": {},
+      "applicability_reasons": {}
+    }
+  ]
+}

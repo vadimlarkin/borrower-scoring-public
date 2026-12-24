@@ -1,0 +1,28 @@
+{
+  "kind": "land",
+  "unit": "сотка",
+  "as_of": "2026-11-17",
+  "task": "Рыночная цена участка У-09",
+  "subject": {"area": "9", "source": "LAND.txt, лист 1"},
+  "comparables": [
+    {
+      "id": "A1", "address": "Ламповый ряд, У-08",
+      "url": "https://example.test/lamps/08",
+      "observed_on": "2026-11-17", "source": "A1.txt",
+      "area": "8", "price": "2000000",
+      "adjustments": [
+        {"factor": "bargaining", "unit": "percent", "value": "-10", "reason": "Торг 10% для земли по методике."},
+        {"factor": "communications", "unit": "rub", "value": "350000", "reason": "У аналога газ не доведён. У объекта газ по границе. Применён ориентир методики."}
+      ]
+    },
+    {
+      "id": "A2", "address": "Ламповый ряд, У-10",
+      "url": "https://example.test/lamps/10",
+      "observed_on": "2026-11-17", "source": "A2.txt",
+      "area": "10", "price": "2500000",
+      "adjustments": [
+        {"factor": "bargaining", "unit": "percent", "value": "-10", "reason": "Торг 10% для земли по методике."}
+      ]
+    }
+  ]
+}

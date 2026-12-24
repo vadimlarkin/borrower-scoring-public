@@ -1,0 +1,211 @@
+"""Contract-level schedule and collateral calculations for investor page 3."""
+from copy import deepcopy
+from datetime import date
+from decimal import Decimal
+from io import BytesIO
+from pathlib import Path
+import sys
+import unittest
+
+from pypdf import PdfReader
+
+SCRIPTS = Path(__file__).resolve().parents[1] / 'skills/borrower-scoring/scripts'
+sys.path.insert(0, str(SCRIPTS))
+import investor_exposure as exposure
+from investor_pdf import InvestorPages
+from render_report import load_assets, ReportError
+
+
+def monthly_dates(count, from_year=2026, from_month=1):
+    return [date(from_year+(from_month-1+i)//12,(from_month-1+i)%12+1, 15).isoformat()
+            for i in range(count+1)]
+
+
+def two_loans():
+    anchors = monthly_dates(6)
+    return {'exposure': {
+        'loans': [
+            {'id': 'training-a', 'issue_date': anchors[0], 'principal': 1200000,
+             'annual_rate_pct':12, 'overdue_rate_pct':24,
+             'payments': [{'date':anchors[2], 'principal':600000,'interest':24000},
+                          {'date':anchors[6], 'principal':600000,'interest':24000}]},
+            {'id': 'training-b', 'issue_date': anchors[0], 'principal':1800000,
+             'annual_rate_pct':10, 'overdue_rate_pct':15,
+             'payments': [{'date':anchors[3], 'principal':900000,'interest':45000},
+                          {'date':anchors[6], 'principal':900000,'interest':22500}]},
+        ], 'pledge_value': 2500000,
+        'valuation': {'kind':'market','label':'Рыночная стоимость','chart_label':'Рыночная стоимость','value':4500000},
+        'month_dates': anchors}}
+
+
+def recurring_loan():
+    anchors = monthly_dates(24)
+    raw = two_loans()
+    raw['exposure'].update({
+        'loans': [{'id':'monthly','issue_date':anchors[0],'principal':2400000,
+                   'annual_rate_pct':12,'overdue_rate_pct':22,
+                   'payments':[{'date':stamp,'principal':100000,'interest':(25-i)*1000}
+                               for i,stamp in enumerate(anchors[1:],1)]}],
+        'month_dates': anchors})
+    return raw
+
+
+def render(review):
+    p = InvestorPages({'title':'Учебный проект','subject':'Условный заёмщик','as_of':'2026-01-15','demo':True},
+                      load_assets())
+    p.report24 = True
+    p.gaps = []
+    exposure.render(p, review)
+    p.end()
+    return p, PdfReader(BytesIO(p.pages[0]['data']))
+
+
+class ExposureTests(unittest.TestCase):
+    def setUp(self):
+        self.review = two_loans()
+
+    def test_schedule_and_two_independent_default_dates(self):
+        self.assertEqual(exposure.validate(self.review), [])
+        result = exposure.calculate(self.review)
+        first, second, last = result['rows']
+        self.assertEqual(first['before'], Decimal(3054000))
+        self.assertEqual(first['payment'], Decimal(624000))
+        self.assertEqual(first['after'], Decimal(2430000))
+        self.assertEqual(first['coverage'], Decimal(70000))
+        self.assertEqual(second['payment'], Decimal(945000))
+        self.assertEqual(last['after'], 0)
+        self.assertEqual(last['payment'], Decimal(1546500))
+        points = {row['date']:row for row in result['series']}
+        for stamp in (date(2026,1,15),date(2026,2,15),date(2026,3,15)):
+            self.assertEqual(points[stamp]['flat'], points[stamp]['late'])
+        self.assertGreater(points[date(2026,4,15)]['late'],points[date(2026,4,15)]['flat'])
+        # At the second due date, only the first loan has accrued at its increased rate.
+        expected = Decimal(1200000)*Decimal('.12')*31/365
+        self.assertAlmostEqual(points[date(2026,4,15)]['late']-points[date(2026,4,15)]['flat'], expected)
+        self.assertEqual(sum(row['principal'] for row in exposure.payments(self.review)),Decimal(3000000))
+
+    def test_missing_rate_pledge_and_installment_are_not_fabricated(self):
+        raw = deepcopy(self.review)
+        raw['exposure']['loans'][1]['overdue_rate_pct'] = None
+        raw['exposure']['pledge_value'] = None
+        self.assertNotIn('Нет сведений: exposure.loans[1].overdue_rate_pct', exposure.validate(raw))
+        result = exposure.calculate(raw)
+        self.assertIsNone(result['series'][-1]['late'])
+        self.assertIsNotNone(result['series'][-1]['flat'])
+        self.assertIsNone(result['rows'][0]['coverage'])
+        raw['exposure']['loans'][0]['payments'][0]['interest'] = None
+        self.assertIsNone(exposure.calculate(raw))
+        self.assertEqual(exposure.payments(raw), [])
+        _, pdf = render(raw)
+        self.assertNotIn('624', pdf.pages[0].extract_text())
+
+    def test_reject_inconsistent_schedule(self):
+        for field, value in [('principal',599999),('interest',-1),('date','2025-01-15')]:
+            with self.subTest(field=field):
+                raw = deepcopy(self.review)
+                raw['exposure']['loans'][0]['payments'][0][field] = value
+                with self.assertRaises(ReportError):
+                    exposure.validate(raw)
+
+    def test_staggered_issue_is_a_step_not_a_growth_curve(self):
+        raw = deepcopy(self.review)
+        raw['exposure']['loans'][1]['issue_date'] = raw['exposure']['month_dates'][1]
+        result = exposure.calculate(raw)
+        issue = date(2026,2,15)
+        points = [p for p in result['series'] if p['date']==issue]
+        self.assertEqual([p['principal'] for p in points], [Decimal(1200000), Decimal(3000000)])
+        self.assertEqual(points[1]['flat']-points[0]['flat'], Decimal(1800000))
+
+    def test_bullet_payment_does_not_duplicate_coincident_scenario_endpoints(self):
+        raw = two_loans()
+        loan = raw['exposure']['loans'][0]
+        loan['payments'] = [{'date':raw['exposure']['month_dates'][-1],
+                             'principal':1200000,'interest':108000}]
+        raw['exposure']['loans'] = [loan]
+        result = exposure.calculate(raw)
+        last_point = result['series'][-1]
+        self.assertEqual(last_point['flat'],last_point['late'])
+        self.assertEqual(last_point['flat'],result['rows'][-1]['before'])
+        _, pdf = render(raw)
+        text = pdf.pages[0].extract_text().split('Долг и стоимость залога по месяцам')[-1]
+        self.assertEqual(text.count('1,31'),1)
+        self.assertIn('до',text.lower())
+        self.assertIn('Просрочка начинается после срока погашения',text)
+
+    def test_reconciles_verified_project_schedule_dates_values_rates_and_valuations(self):
+        from test_project_return import ProjectReturnTests
+        from report_schema import normalize
+
+        source = ProjectReturnTests()
+        source.setUp()
+        source.set_maturity_fixture()
+        data = normalize(source.raw)
+        anchors = [stamp.replace('-15', '-25') for stamp in monthly_dates(7, 2026, 11)]
+        raw = {'exposure': {'loans': [
+            {'id':'contract','issue_date':'2026-11-25','principal':4000000,
+             'annual_rate_pct':24,'overdue_rate_pct':40,
+             'payments':[{'date':'2027-06-25','principal':4000000,'interest':557589.04}]}],
+            'pledge_value':1400000,'valuation':{'kind':'market','value':2000000,
+                'label':'Рыночная стоимость','chart_label':'Рыночная стоимость'},'month_dates':anchors}}
+        self.assertEqual(exposure.validate(raw,data), [])
+        for field,value in [('interest',1),('date','2027-07-25')]:
+            with self.subTest(field=field):
+                altered=deepcopy(raw)
+                altered['exposure']['loans'][0]['payments'][0][field]=value
+                if field=='date':
+                    altered['exposure']['month_dates'].append(value)
+                with self.assertRaisesRegex(ReportError,'Договорный график'):
+                    exposure.validate(altered,data)
+        altered=deepcopy(raw)
+        altered['exposure']['loans'][0]['issue_date']='2026-11-26'
+        altered['exposure']['month_dates'][0]='2026-11-26'
+        with self.assertRaisesRegex(ReportError,'Транши проектного расчёта'):
+            exposure.validate(altered,data)
+        altered=deepcopy(raw)
+        altered['exposure']['loans'][0]['annual_rate_pct']=25
+        with self.assertRaisesRegex(ReportError,'Обычная ставка'):
+            exposure.validate(altered,data)
+        altered=deepcopy(raw)
+        altered['exposure']['pledge_value']=1
+        with self.assertRaisesRegex(ReportError,'Залоговая стоимость'):
+            exposure.validate(altered,data)
+        altered=deepcopy(raw)
+        altered['exposure']['valuation']['value']=1
+        with self.assertRaisesRegex(ReportError,'Рыночная стоимость'):
+            exposure.validate(altered,data)
+        # A target is a different fact even when the package has a market valuation.
+        altered['exposure']['valuation']['kind']='target'
+        self.assertEqual(exposure.validate(altered,data), [])
+        # Executed payments are not the initial contractual schedule.
+        data['project_return']['repayments']=[{'date':{'status':'confirmed','value':'2027-01-25'},
+            'principal':{'status':'confirmed','value':100000}, 'interest':{'status':'confirmed','value':0}}]
+        self.assertEqual(exposure.validate(raw,data), [])
+
+    def test_partial_legacy_schedule_is_a_known_lower_bound(self):
+        raw=two_loans()
+        fact=lambda value: {'status':'confirmed','value':value}
+        data={'sections':{'cover':{'fields':{}}},'properties':[],
+              'project_return':{'valuations':{}, 'scheduled_repayments':[
+                  {'date':fact('2026-03-15'),'principal':fact(600000),'interest':fact(24000)}]}}
+        self.assertEqual(exposure.validate(raw,data),[])
+        raw['exposure']['loans'][0]['payments'][0]['interest']=20000
+        with self.assertRaisesRegex(ReportError,'Договорный график'):
+            exposure.validate(raw,data)
+
+    def test_monthly_24_payments_chart_includes_all_and_table_discloses_selection(self):
+        review = recurring_loan()
+        result = exposure.calculate(review)
+        self.assertEqual(len(result['rows']),24)
+        self.assertEqual(len(result['series']),49)
+        self.assertEqual(sum(row['payment'] for row in result['rows']),Decimal(2700000))
+        self.assertEqual(result['rows'][-1]['after'],0)
+        p, pdf = render(review)
+        self.assertEqual(len(pdf.pages),1)
+        self.assertEqual(p.links[0][-1],'album')
+        text = pdf.pages[0].extract_text()
+        self.assertIn('Показано 5 из 24 дат выплат',text)
+        self.assertIn('15.01.2028',text)
+
+
+if __name__ == '__main__':
+    unittest.main()

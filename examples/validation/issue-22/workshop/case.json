@@ -1,0 +1,186 @@
+{
+  "schema_version": "local-analysis-runner-1.0",
+  "case_id": "SYN-WORKSHOP",
+  "mode": "corporate",
+  "borrower": {
+    "name": "Учебная мастерская «Песочные часы»",
+    "inn": "900000000024"
+  },
+  "assessment_date": "2026-11-17",
+  "scope": "Синтетическая приёмка единого отчёта",
+  "sources": [
+    {
+      "id": "CCKI",
+      "file": "CCKI.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "cd2d230e6ce54d13b39431fb4e6f5902fc1e0d6abfe68dff2df71454535302ca"
+    },
+    {
+      "id": "BKI",
+      "file": "BKI.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "e3cd20e900d57f6e67f95199e1cff69dc111baf4522dbe3dc9777c6d0024c3a9"
+    },
+    {
+      "id": "BANK",
+      "file": "BANK.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "fb033fad25b2205dc8c73b152f8a8f2eb52e4d3a7d93221a8862729482767979"
+    },
+    {
+      "id": "ANNUAL",
+      "file": "ANNUAL.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "9ca33f333218a2c7733e72c9e179264d003036b67bbf53775b2be8a96bb1f0ae"
+    },
+    {
+      "id": "REVIEW",
+      "file": "REVIEW.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "dfcc858d575f29c0ee311ebd9e3d1a9e733c58b8dd93a2ae57cbf92c48770485"
+    },
+    {
+      "id": "OFFER",
+      "file": "OFFER.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "b1c1f198fcff43a3a2f8c869869dde6252a095c6b8f682e6d4ae539af303f303"
+    }
+  ],
+  "render_pdf": true,
+  "steps": {
+    "cashflow": {
+      "input": "flow.json"
+    },
+    "debt_register": "debt.json",
+    "historical_cashflow": {
+      "reviewed_by": "Synthetic analyst",
+      "classifications": []
+    },
+    "obligation_calendar": {},
+    "coverage": {
+      "review_id": "v1",
+      "reviewed_by": "Synthetic analyst",
+      "opening": {
+        "as_of": "2026-11-17",
+        "accounts": [
+          {
+            "account": "synthetic-account",
+            "amount": "600000.00",
+            "sources": [
+              "BANK"
+            ]
+          }
+        ],
+        "restrictions": [],
+        "restrictions_complete": true,
+        "reason": "Reviewed current bank balances and availability",
+        "sources": [
+          "BANK",
+          "REVIEW"
+        ],
+        "advances_review": {
+          "complete": true,
+          "reason": "No unallocated advances in evidence",
+          "sources": [
+            "REVIEW"
+          ]
+        }
+      },
+      "trend_review": {
+        "reason": "Reviewed all twelve months for seasonal and one-off movements",
+        "sources": [
+          "BANK",
+          "REVIEW"
+        ],
+        "one_offs": []
+      },
+      "timing": {
+        "basis": "interval_start",
+        "reason": "Explicit scenario timing based on reviewed observed cycles",
+        "sources": [
+          "REVIEW"
+        ]
+      },
+      "business_costs": [],
+      "proposed_loan": {
+        "amount": "3000000.00",
+        "sources": [
+          "REVIEW"
+        ]
+      },
+      "excluded_inflows": []
+    },
+    "financial_report": {
+      "input": "report.json"
+    }
+  },
+  "financial_documents": {
+    "schema_version": "financial-intake-1.0",
+    "reviewed_by": "Synthetic analyst",
+    "ccki": {
+      "checked_on": "2026-11-17",
+      "bureaus": [
+        "Учебное БКИ заёмщика"
+      ],
+      "no_history": false,
+      "sources": [
+        "CCKI"
+      ]
+    },
+    "credit_reports": [
+      {
+        "bureau": "Учебное БКИ заёмщика",
+        "issued_on": "2026-11-16",
+        "status": "history",
+        "sources": [
+          "BKI"
+        ]
+      }
+    ],
+    "changes_review": {
+      "reviewed_on": "2026-11-17",
+      "sources": [
+        "REVIEW"
+      ],
+      "changes": []
+    },
+    "bank": {
+      "all_accounts_confirmed": true,
+      "sources": [
+        "BANK"
+      ],
+      "accounts": [
+        {
+          "account": "synthetic-account",
+          "periods": [
+            {
+              "start": "2025-11-01",
+              "end": "2026-11-17",
+              "sources": [
+                "BANK"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "annual_statements": {
+      "last_available_year": 2025,
+      "years": [
+        {
+          "year": 2024,
+          "sources": [
+            "ANNUAL"
+          ]
+        },
+        {
+          "year": 2025,
+          "sources": [
+            "ANNUAL"
+          ]
+        }
+      ]
+    }
+  },
+  "fictional": true
+}

@@ -1,0 +1,10 @@
+{
+  "layout_version": "ip-cashflow-one-page-2.1",
+  "date": "2026-11-03",
+  "status": "historical iteration, superseded by 2.2",
+  "files": {
+    "ip-cashflow-one-page-2.1.input.json": "922e990fa379b07d3af6f6ccbfcf6eecbd59ce4d984182335b3a45f81e30512c",
+    "synthetic-ip-cashflow-v21.md": "dbca173876c25172d42661b6e56911e7fdc5cfe44f0ad45f2a3ff9432f7d830d"
+  },
+  "rendered_reference_artifacts": "private_archive"
+}

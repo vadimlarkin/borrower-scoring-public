@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "reviewer": "Учебный аналитик",
+  "reviewed_at": "2026-11-01T12:00:00+03:00",
+  "scope": "Учебная проверка минимума в режиме полного отчёта. Папка исходных материалов пуста.",
+  "inventory_complete": true,
+  "documents": [],
+  "independent_actions": [],
+  "gaps": [
+    {
+      "id": "deal",
+      "kind": "document",
+      "problem": "Не представлены: карточка займа и предложение по финансированию",
+      "location": "Учебная сделка",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "identity",
+      "kind": "document",
+      "problem": "Не представлены: документы и идентификаторы заёмщика",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "role_documents",
+      "kind": "document",
+      "problem": "Не представлены: документы по роли залогодателя",
+      "location": "Учебный залогодатель",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "collateral",
+      "kind": "document",
+      "problem": "Не представлены: ЕГРН, сведения о доме и участке и материалы осмотра",
+      "location": "Учебный дом и участок",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "title",
+      "kind": "document",
+      "problem": "Не представлены: подписанная расширенная выписка ЕГРН и основание права",
+      "location": "Учебный дом и участок",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "project",
+      "kind": "document",
+      "problem": "Не представлены: смета строительства и модель проектного возврата",
+      "location": "Учебный проект строительства",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "credit_consents",
+      "kind": "document",
+      "problem": "Не представлены: согласие на получение кредитных отчётов",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "credit_reports",
+      "kind": "financial_bki",
+      "problem": "Нет пригодного актуального отчёта ОКБ по заёмщику",
+      "location": "Учебный заёмщик",
+      "action": "Получить актуальный отчёт ОКБ по заёмщику.",
+      "owner": "employee",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "bank_statements",
+      "kind": "document",
+      "problem": "Не представлены: банковские выписки за применимые периоды",
+      "location": "Учебный заёмщик, все расчётные счета",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "bank_accounts",
+      "kind": "document",
+      "problem": "Не представлены: справка ФНС обо всех счетах",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "tax_documents",
+      "kind": "document",
+      "problem": "Не представлены: декларация и справка о задолженности",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "accounting_statements",
+      "kind": "document",
+      "problem": "Не представлены: сведения о порядке учёта и применимой отчётности",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "ledger",
+      "kind": "document",
+      "problem": "Не представлены: сведения о применимости ОСВ и её расшифровок",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    },
+    {
+      "id": "credit_contracts",
+      "kind": "document",
+      "problem": "Не представлены: пояснения по обязательствам и применимые кредитные договоры",
+      "location": "Учебный заёмщик",
+      "action": "Получить и прочитать документы по указанной позиции.",
+      "owner": "borrower",
+      "availability": "missing",
+      "basis": []
+    }
+  ],
+  "minimum": {
+    "tracker_issue": null,
+    "checks": [
+      {
+        "requirement": "deal",
+        "subject": "Учебная сделка",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "deal"
+        ]
+      },
+      {
+        "requirement": "identity",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "identity"
+        ]
+      },
+      {
+        "requirement": "role_documents",
+        "subject": "Учебный залогодатель",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "role_documents"
+        ]
+      },
+      {
+        "requirement": "collateral",
+        "subject": "Учебный дом и участок",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "collateral"
+        ]
+      },
+      {
+        "requirement": "title",
+        "subject": "Учебный дом и участок",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "title"
+        ]
+      },
+      {
+        "requirement": "project",
+        "subject": "Учебный проект строительства",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "project"
+        ]
+      },
+      {
+        "requirement": "credit_consents",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "credit_consents"
+        ]
+      },
+      {
+        "requirement": "credit_reports",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "credit_reports"
+        ]
+      },
+      {
+        "requirement": "bank_statements",
+        "subject": "Учебный заёмщик, все расчётные счета",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "bank_statements"
+        ]
+      },
+      {
+        "requirement": "bank_accounts",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "bank_accounts"
+        ]
+      },
+      {
+        "requirement": "tax_documents",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "tax_documents"
+        ]
+      },
+      {
+        "requirement": "accounting_statements",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "accounting_statements"
+        ]
+      },
+      {
+        "requirement": "ledger",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "ledger"
+        ]
+      },
+      {
+        "requirement": "credit_contracts",
+        "subject": "Учебный заёмщик",
+        "status": "missing",
+        "reason": "В учебной папке исходные документы отсутствуют.",
+        "basis": [],
+        "gap_ids": [
+          "credit_contracts"
+        ]
+      }
+    ]
+  }
+}

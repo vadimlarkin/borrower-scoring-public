@@ -1,0 +1,200 @@
+{
+  "schema_version": "local-cashflow-1.0",
+  "period": {
+    "start": "2025-11-01",
+    "end": "2026-10-31"
+  },
+  "accounts": [
+    {
+      "account": "synthetic-account",
+      "owner_id": "9000000004"
+    }
+  ],
+  "coverage": {
+    "complete": true
+  },
+  "sources": [
+    {
+      "id": "CCKI",
+      "file": "CCKI.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "cb3a9a7647b9b6f89ec18ff5b4d6fb883b4a31eb619ee26ab7bdb7f628a1244c"
+    },
+    {
+      "id": "BKI",
+      "file": "BKI.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "5c63ad98a3e442785dbae00ffb401946c11f318d363b6c7993e779e551e7177a"
+    },
+    {
+      "id": "BANK",
+      "file": "BANK.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "8e04f59b1647b2d1686a80449a6edd3ca23a1c8999f4ca6bf36ac283e00e437e"
+    },
+    {
+      "id": "ANNUAL",
+      "file": "ANNUAL.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "83717dff509b68bfa25111d877790a6f358714f89c786d13c87ee40553ab513a"
+    },
+    {
+      "id": "REVIEW",
+      "file": "REVIEW.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "59248b546fe0f9fb8b4d66f4416bea37d1735d9c3eb41b3547ff0200031eb9c4"
+    },
+    {
+      "id": "OFFER",
+      "file": "OFFER.txt",
+      "locator": "Учебный документ, строка 2",
+      "sha256": "eaf1f35c047875dc0a84683f1291dcf99f20610356ea2beb4bc8eaf78c05e938"
+    }
+  ],
+  "operations": [
+    {
+      "id": "2025-11",
+      "source": "BANK",
+      "page": "2025-11",
+      "account": "synthetic-account",
+      "date": "2025-11-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2025-12",
+      "source": "BANK",
+      "page": "2025-12",
+      "account": "synthetic-account",
+      "date": "2025-12-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-01",
+      "source": "BANK",
+      "page": "2026-01",
+      "account": "synthetic-account",
+      "date": "2026-01-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-02",
+      "source": "BANK",
+      "page": "2026-02",
+      "account": "synthetic-account",
+      "date": "2026-02-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-03",
+      "source": "BANK",
+      "page": "2026-03",
+      "account": "synthetic-account",
+      "date": "2026-03-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-04",
+      "source": "BANK",
+      "page": "2026-04",
+      "account": "synthetic-account",
+      "date": "2026-04-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-05",
+      "source": "BANK",
+      "page": "2026-05",
+      "account": "synthetic-account",
+      "date": "2026-05-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-06",
+      "source": "BANK",
+      "page": "2026-06",
+      "account": "synthetic-account",
+      "date": "2026-06-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-07",
+      "source": "BANK",
+      "page": "2026-07",
+      "account": "synthetic-account",
+      "date": "2026-07-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-08",
+      "source": "BANK",
+      "page": "2026-08",
+      "account": "synthetic-account",
+      "date": "2026-08-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-09",
+      "source": "BANK",
+      "page": "2026-09",
+      "account": "synthetic-account",
+      "date": "2026-09-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    },
+    {
+      "id": "2026-10",
+      "source": "BANK",
+      "page": "2026-10",
+      "account": "synthetic-account",
+      "date": "2026-10-15",
+      "debit": "0.00",
+      "credit": "600000.00",
+      "category": "revenue",
+      "category_status": "confirmed",
+      "purpose": "Synthetic reviewed payment"
+    }
+  ]
+}

@@ -1,0 +1,749 @@
+{
+  "schema_version": "local-analysis-runner-1.0",
+  "case_id": "IP-TARGET-ORLOV",
+  "mode": "ip",
+  "borrower": {
+    "name": "ИП Тестов Учебный Примерович",
+    "inn": "000000000001"
+  },
+  "assessment_date": "2026-11-17",
+  "scope": "Отдельный финансовый анализ ИП по учебному комплекту, включая выписку, кредитную историю и условия нового займа.",
+  "fictional": true,
+  "render_pdf": true,
+  "sources": [
+    {
+      "id": "DEAL-BORROWER",
+      "file": "deal.txt",
+      "locator": "строка 2, п. 1",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-REVIEW",
+      "file": "deal.txt",
+      "locator": "строка 3, п. 2",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-AMOUNTS",
+      "file": "deal.txt",
+      "locator": "строка 4, п. 3",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-DATES",
+      "file": "deal.txt",
+      "locator": "строка 5, п. 4",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-INVESTOR",
+      "file": "deal.txt",
+      "locator": "строка 6, п. 5",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-PROJECT",
+      "file": "deal.txt",
+      "locator": "строка 7, п. 6",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-ESCROW-SECURITY",
+      "file": "deal.txt",
+      "locator": "строка 8, п. 7",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "DEAL-PLATFORM",
+      "file": "deal.txt",
+      "locator": "строка 9, п. 8",
+      "sha256": "c1db9d4ff2b3cb67d71e5115d4b4d5a575aabd58da088f42a60babc00a50e7b4"
+    },
+    {
+      "id": "BKI-IDENTITY",
+      "file": "okb.txt",
+      "locator": "строка 2, п. 1",
+      "sha256": "74f76e1d4eec92d97ab893a18f39387771ae7b305bb266aa3a4ad134994ce99d"
+    },
+    {
+      "id": "BKI-BANK",
+      "file": "okb.txt",
+      "locator": "строка 3, п. 2",
+      "sha256": "74f76e1d4eec92d97ab893a18f39387771ae7b305bb266aa3a4ad134994ce99d"
+    },
+    {
+      "id": "BKI-VBETON",
+      "file": "okb.txt",
+      "locator": "строка 4, п. 3",
+      "sha256": "74f76e1d4eec92d97ab893a18f39387771ae7b305bb266aa3a4ad134994ce99d"
+    },
+    {
+      "id": "BKI-SCOPE",
+      "file": "okb.txt",
+      "locator": "строка 5, п. 4",
+      "sha256": "74f76e1d4eec92d97ab893a18f39387771ae7b305bb266aa3a4ad134994ce99d"
+    },
+    {
+      "id": "BANK-ACCOUNTS",
+      "file": "bank-controls.txt",
+      "locator": "строки 2–3, пп. 1–2",
+      "sha256": "a7f1fbed24fac9eed405ca23931c36ac65fffe15f7645b86ce0689a3f77a6b4f"
+    },
+    {
+      "id": "BANK-PERIOD",
+      "file": "bank-controls.txt",
+      "locator": "строка 4, п. 3",
+      "sha256": "a7f1fbed24fac9eed405ca23931c36ac65fffe15f7645b86ce0689a3f77a6b4f"
+    },
+    {
+      "id": "BANK-CONTROL",
+      "file": "bank-controls.txt",
+      "locator": "строка 5, п. 4",
+      "sha256": "a7f1fbed24fac9eed405ca23931c36ac65fffe15f7645b86ce0689a3f77a6b4f"
+    },
+    {
+      "id": "BANK-ROWS",
+      "file": "bank.csv",
+      "locator": "строки 2–28, операции R1–R13 и сопутствующие списания и поступления",
+      "sha256": "47391a0c890892d9a3371496f9b37858e63ef5a9d7992419510d7ffa02875e07"
+    }
+  ],
+  "financial_documents": {
+    "schema_version": "financial-intake-1.0",
+    "reviewed_by": "Ledger ferret, GPT-6.2 Sol",
+    "credit_reports": [
+      {
+        "bureau": "ОКБ",
+        "issued_on": "2026-11-16",
+        "status": "history",
+        "sources": [
+          "BKI-IDENTITY",
+          "BKI-BANK",
+          "BKI-VBETON",
+          "BKI-SCOPE"
+        ],
+        "subject_inn": "000000000001"
+      }
+    ],
+    "changes_review": {
+      "reviewed_on": "2026-11-17",
+      "sources": [
+        "DEAL-REVIEW"
+      ],
+      "changes": []
+    },
+    "bank": {
+      "all_accounts_confirmed": true,
+      "sources": [
+        "BANK-ACCOUNTS"
+      ],
+      "accounts": [
+        {
+          "account": "A-01",
+          "periods": [
+            {
+              "start": "2025-11-01",
+              "end": "2026-11-17",
+              "sources": [
+                "BANK-PERIOD",
+                "BANK-ROWS"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": {
+    "cashflow": {
+      "input": {
+        "schema_version": "local-cashflow-1.0",
+        "period": {
+          "start": "2025-11-01",
+          "end": "2026-11-17"
+        },
+        "accounts": [
+          {
+            "account": "A-01",
+            "owner_id": "000000000001"
+          }
+        ],
+        "coverage": {
+          "complete": true
+        },
+        "operations": [
+          {
+            "id": "R1",
+            "source": "BANK-ROWS",
+            "page": "строка 2",
+            "account": "A-01",
+            "date": "2025-11-10",
+            "debit": "0.00",
+            "credit": "1200000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R2",
+            "source": "BANK-ROWS",
+            "page": "строка 3",
+            "account": "A-01",
+            "date": "2025-12-10",
+            "debit": "0.00",
+            "credit": "1800000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R3",
+            "source": "BANK-ROWS",
+            "page": "строка 4",
+            "account": "A-01",
+            "date": "2026-01-10",
+            "debit": "0.00",
+            "credit": "1570000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R4",
+            "source": "BANK-ROWS",
+            "page": "строка 5",
+            "account": "A-01",
+            "date": "2026-02-10",
+            "debit": "0.00",
+            "credit": "1910000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R5",
+            "source": "BANK-ROWS",
+            "page": "строка 6",
+            "account": "A-01",
+            "date": "2026-03-10",
+            "debit": "0.00",
+            "credit": "1200000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "LOAN1",
+            "source": "BANK-ROWS",
+            "page": "строка 7",
+            "account": "A-01",
+            "date": "2026-03-11",
+            "debit": "0.00",
+            "credit": "2400000.00",
+            "purpose": "Выдача по договору займа VB-01",
+            "category": "received_loan",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R6",
+            "source": "BANK-ROWS",
+            "page": "строка 8",
+            "account": "A-01",
+            "date": "2026-04-10",
+            "debit": "0.00",
+            "credit": "1430000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R7",
+            "source": "BANK-ROWS",
+            "page": "строка 9",
+            "account": "A-01",
+            "date": "2026-05-10",
+            "debit": "0.00",
+            "credit": "1850000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R8",
+            "source": "BANK-ROWS",
+            "page": "строка 10",
+            "account": "A-01",
+            "date": "2026-06-10",
+            "debit": "0.00",
+            "credit": "1650000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R9",
+            "source": "BANK-ROWS",
+            "page": "строка 11",
+            "account": "A-01",
+            "date": "2026-07-10",
+            "debit": "0.00",
+            "credit": "2110000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R10",
+            "source": "BANK-ROWS",
+            "page": "строка 12",
+            "account": "A-01",
+            "date": "2026-08-10",
+            "debit": "0.00",
+            "credit": "1890000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "WB1",
+            "source": "BANK-ROWS",
+            "page": "строка 13",
+            "account": "A-01",
+            "date": "2026-08-17",
+            "debit": "810000.00",
+            "credit": "0.00",
+            "purpose": "Погашение по договору VB-01 одной суммой",
+            "category": "debt_payment_unsplit",
+            "category_status": "confirmed",
+            "creditor_kind": "nonbank"
+          },
+          {
+            "id": "R11",
+            "source": "BANK-ROWS",
+            "page": "строка 14",
+            "account": "A-01",
+            "date": "2026-09-10",
+            "debit": "0.00",
+            "credit": "1610000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "WB2",
+            "source": "BANK-ROWS",
+            "page": "строка 15",
+            "account": "A-01",
+            "date": "2026-09-17",
+            "debit": "510000.00",
+            "credit": "0.00",
+            "purpose": "Погашение по договору VB-01 одной суммой",
+            "category": "debt_payment_unsplit",
+            "category_status": "confirmed",
+            "creditor_kind": "nonbank"
+          },
+          {
+            "id": "R12",
+            "source": "BANK-ROWS",
+            "page": "строка 16",
+            "account": "A-01",
+            "date": "2026-10-10",
+            "debit": "0.00",
+            "credit": "1780000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "OWN1",
+            "source": "BANK-ROWS",
+            "page": "строка 17",
+            "account": "A-01",
+            "date": "2026-10-14",
+            "debit": "0.00",
+            "credit": "590000.00",
+            "purpose": "Пополнение собственными средствами с личного счёта вне комплекта",
+            "category": "own_in",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "IN1",
+            "source": "BANK-ROWS",
+            "page": "строка 18",
+            "account": "A-01",
+            "date": "2026-10-15",
+            "debit": "0.00",
+            "credit": "45000.00",
+            "purpose": "Возврат переплаты налоговым органом",
+            "category": "other_in",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "BK1",
+            "source": "BANK-ROWS",
+            "page": "строка 19",
+            "account": "A-01",
+            "date": "2026-10-17",
+            "debit": "120000.00",
+            "credit": "0.00",
+            "purpose": "Погашение по банковскому договору BANK-01 одной суммой",
+            "category": "debt_payment_unsplit",
+            "category_status": "confirmed",
+            "creditor_kind": "bank"
+          },
+          {
+            "id": "SUP1",
+            "source": "BANK-ROWS",
+            "page": "строка 20",
+            "account": "A-01",
+            "date": "2026-10-18",
+            "debit": "7300000.00",
+            "credit": "0.00",
+            "purpose": "Поставщик строительных материалов",
+            "category": "suppliers",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "TAX1",
+            "source": "BANK-ROWS",
+            "page": "строка 21",
+            "account": "A-01",
+            "date": "2026-10-20",
+            "debit": "1150000.00",
+            "credit": "0.00",
+            "purpose": "Уплата налогов",
+            "category": "taxes",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "PAY1",
+            "source": "BANK-ROWS",
+            "page": "строка 22",
+            "account": "A-01",
+            "date": "2026-10-21",
+            "debit": "1540000.00",
+            "credit": "0.00",
+            "purpose": "Заработная плата персоналу",
+            "category": "payroll",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "OWN2",
+            "source": "BANK-ROWS",
+            "page": "строка 23",
+            "account": "A-01",
+            "date": "2026-10-22",
+            "debit": "5200000.00",
+            "credit": "0.00",
+            "purpose": "Перевод на свой личный счёт вне комплекта",
+            "category": "own_out",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "CARD1",
+            "source": "BANK-ROWS",
+            "page": "строка 24",
+            "account": "A-01",
+            "date": "2026-10-23",
+            "debit": "4010.00",
+            "credit": "0.00",
+            "purpose": "Списание по карте, назначение обозначено выпиской",
+            "category": "card",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "FEE1",
+            "source": "BANK-ROWS",
+            "page": "строка 25",
+            "account": "A-01",
+            "date": "2026-10-23",
+            "debit": "11510.00",
+            "credit": "0.00",
+            "purpose": "Комиссия банка и обслуживание",
+            "category": "fee",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "PEN1",
+            "source": "BANK-ROWS",
+            "page": "строка 26",
+            "account": "A-01",
+            "date": "2026-10-23",
+            "debit": "897.00",
+            "credit": "0.00",
+            "purpose": "Штраф и пени",
+            "category": "penalty",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "REF1",
+            "source": "BANK-ROWS",
+            "page": "строка 27",
+            "account": "A-01",
+            "date": "2026-10-23",
+            "debit": "265000.00",
+            "credit": "0.00",
+            "purpose": "Частичный возврат аванса заказчику",
+            "category": "customer_refund",
+            "category_status": "confirmed"
+          },
+          {
+            "id": "R13",
+            "source": "BANK-ROWS",
+            "page": "строка 28",
+            "account": "A-01",
+            "date": "2026-11-10",
+            "debit": "0.00",
+            "credit": "420000.00",
+            "purpose": "Оплата заказчика за строительные работы",
+            "category": "revenue",
+            "category_status": "confirmed"
+          }
+        ],
+        "bank_controls": [
+          {
+            "account": "A-01",
+            "source": "BANK-CONTROL",
+            "opening": "1500000.00",
+            "debit": "16911417.00",
+            "credit": "23455000.00",
+            "closing": "8043583.00"
+          }
+        ]
+      }
+    },
+    "debt_register": {
+      "schema_version": "local-debt-register-1.0",
+      "borrower_id": "000000000001",
+      "borrower_kind": "ip",
+      "report_date": "2026-11-16",
+      "kind": "bki",
+      "records": [
+        {
+          "id": "BANK-01-20261116",
+          "contract_id": "BANK-01",
+          "subject_id": "000000000001",
+          "role": "borrower",
+          "creditor_id": "Учебный банк",
+          "obligation_type": "bank_credit",
+          "debt_scope": "unknown",
+          "status": "active",
+          "as_of": "2026-11-16",
+          "sources": [
+            "BKI-BANK"
+          ],
+          "confirmation": {
+            "status": "confirmed",
+            "sources": [
+              "BKI-BANK"
+            ]
+          },
+          "amounts": {
+            "total": "6100000.00",
+            "overdue": "0.00"
+          },
+          "monthly_payment": {
+            "amount": "120000.00",
+            "as_of": "2026-11-16",
+            "frequency": "monthly",
+            "sources": [
+              "BKI-BANK"
+            ]
+          }
+        },
+        {
+          "id": "VB-01-20261116",
+          "contract_id": "VB-01",
+          "subject_id": "000000000001",
+          "role": "borrower",
+          "creditor_id": "ВБетон",
+          "obligation_type": "nonbank_loan",
+          "debt_scope": "unknown",
+          "status": "active",
+          "as_of": "2026-11-16",
+          "sources": [
+            "BKI-VBETON"
+          ],
+          "confirmation": {
+            "status": "confirmed",
+            "sources": [
+              "BKI-VBETON"
+            ]
+          },
+          "amounts": {
+            "total": "2400000.00",
+            "overdue": "0.00"
+          },
+          "monthly_payment": {
+            "amount": "92323.00",
+            "as_of": "2026-11-16",
+            "frequency": "monthly",
+            "sources": [
+              "BKI-VBETON"
+            ]
+          },
+          "payments": [
+            {
+              "id": "VB-01-20261130-EXTRA",
+              "date": "2026-11-30",
+              "amount": "1500000.00",
+              "treatment": "additional",
+              "sources": [
+                "BKI-VBETON"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ip_target_report": {
+      "model": "GPT-6.2 Sol",
+      "borrower_sources": [
+        "DEAL-BORROWER",
+        "BANK-ACCOUNTS",
+        "BKI-IDENTITY"
+      ],
+      "loan": {
+        "principal": {
+          "status": "confirmed",
+          "value": "3180000.00",
+          "sources": [
+            "DEAL-AMOUNTS"
+          ]
+        },
+        "net_proceeds": {
+          "status": "confirmed",
+          "value": "3000000.00",
+          "sources": [
+            "DEAL-AMOUNTS"
+          ]
+        },
+        "commission_basis": {
+          "status": "confirmed",
+          "value": "withheld_only",
+          "sources": [
+            "DEAL-AMOUNTS"
+          ]
+        },
+        "investor_rate_pct": {
+          "status": "confirmed",
+          "value": "28",
+          "sources": [
+            "DEAL-INVESTOR"
+          ]
+        },
+        "term_months": {
+          "status": "confirmed",
+          "value": "8",
+          "sources": [
+            "DEAL-DATES"
+          ]
+        },
+        "repayment": {
+          "status": "confirmed",
+          "value": "end",
+          "sources": [
+            "DEAL-DATES"
+          ]
+        },
+        "issue_date": {
+          "status": "confirmed",
+          "value": "2026-11-25",
+          "sources": [
+            "DEAL-DATES"
+          ]
+        },
+        "maturity_date": {
+          "status": "confirmed",
+          "value": "2027-07-25",
+          "sources": [
+            "DEAL-DATES"
+          ]
+        },
+        "investor_disbursement": {
+          "status": "confirmed",
+          "value": "3180000.00",
+          "sources": [
+            "DEAL-INVESTOR"
+          ]
+        },
+        "investor_day_count": {
+          "status": "confirmed",
+          "value": "actual_365_fixed",
+          "sources": [
+            "DEAL-INVESTOR"
+          ]
+        }
+      },
+      "project": {
+        "description": {
+          "status": "confirmed",
+          "value": "Строительство жилого дома в Калининградской области по договору подряда от 28.05.2026.",
+          "sources": [
+            "DEAL-PROJECT"
+          ]
+        },
+        "escrow": {
+          "status": "confirmed",
+          "value": "4750650.00",
+          "sources": [
+            "DEAL-ESCROW-SECURITY"
+          ]
+        },
+        "escrow_bank": {
+          "status": "confirmed",
+          "value": "Сбербанк",
+          "sources": [
+            "DEAL-ESCROW-SECURITY"
+          ]
+        },
+        "security": {
+          "status": "confirmed",
+          "value": "Планируемый залог участка 600 м² с недостроенным жилым домом.",
+          "sources": [
+            "DEAL-ESCROW-SECURITY"
+          ]
+        }
+      },
+      "credit_history": {
+        "bureau": "ОКБ",
+        "register_complete": true
+      },
+      "platform_payments": [
+        {
+          "operation_id": "WB1",
+          "contract_id": "VB-01",
+          "sources": [
+            "BANK-ROWS",
+            "DEAL-PLATFORM"
+          ]
+        },
+        {
+          "operation_id": "WB2",
+          "contract_id": "VB-01",
+          "sources": [
+            "BANK-ROWS",
+            "DEAL-PLATFORM"
+          ]
+        }
+      ],
+      "conclusions": [
+        {
+          "status": "confirmed",
+          "value": "Заказчики платили за строительные работы. В октябре ИП частично вернул аванс заказчику.",
+          "sources": [
+            "BANK-ROWS"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "По займу ВБетон в ноябре предусмотрено дополнительное погашение. Полных графиков действующих договоров в БКИ нет.",
+          "sources": [
+            "BKI-BANK",
+            "BKI-VBETON"
+          ]
+        }
+      ]
+    }
+  }
+}

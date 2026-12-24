@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "mode": "financial",
+  "report_id": "SYN-WORKSHOP",
+  "title": "Финансовый анализ учебной мастерской",
+  "subject": "Учебная мастерская «Песочные часы»",
+  "as_of": "2026-11-17",
+  "demo": true,
+  "sources": [
+    {
+      "id": "ANNUAL",
+      "title": "Учебные балансы и отчёты за 2024 и 2025 годы",
+      "document_date": "2026-11-16",
+      "obtained_at": "2026-11-16T12:00:00+03:00",
+      "locator": "Учебный источник, страница1",
+      "url": "https://example.com/synthetic-evidence"
+    },
+    {
+      "id": "OFFER",
+      "title": "Учебные условия нового займа",
+      "document_date": "2026-11-16",
+      "obtained_at": "2026-11-16T12:00:00+03:00",
+      "locator": "Карточка условий, строки 1–4",
+      "url": "https://example.test/conditions"
+    }
+  ],
+  "sections": {
+    "financial": {
+      "fields": {
+        "amount": {
+          "status": "confirmed",
+          "value": 3000000,
+          "sources": [
+            "OFFER"
+          ]
+        },
+        "rate": {
+          "status": "confirmed",
+          "value": 24,
+          "sources": [
+            "OFFER"
+          ]
+        },
+        "term": {
+          "status": "confirmed",
+          "value": "18 месяцев",
+          "sources": [
+            "OFFER"
+          ]
+        }
+      },
+      "periods": [
+        {
+          "status": "confirmed",
+          "value": "2024",
+          "sources": [
+            "ANNUAL"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "2025",
+          "sources": [
+            "ANNUAL"
+          ]
+        },
+        null
+      ],
+      "balance_dates": [
+        {
+          "status": "confirmed",
+          "value": "2024-12-31",
+          "sources": [
+            "ANNUAL"
+          ]
+        },
+        {
+          "status": "confirmed",
+          "value": "2025-12-31",
+          "sources": [
+            "ANNUAL"
+          ]
+        },
+        null
+      ],
+      "statements": {
+        "revenue": [
+          {
+            "status": "confirmed",
+            "value": 10000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 12000000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "operating_profit": [
+          {
+            "status": "confirmed",
+            "value": 2000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 2400000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "net_profit": [
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1800000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "total_assets": [
+          {
+            "status": "confirmed",
+            "value": 8000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 9600000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "fixed_assets": [
+          {
+            "status": "confirmed",
+            "value": 3000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 3600000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "inventory": [
+          {
+            "status": "confirmed",
+            "value": 1000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1200000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "receivables": [
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1800000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "cash": [
+          {
+            "status": "confirmed",
+            "value": 1000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1200000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "long_term_investments": [
+          {
+            "status": "confirmed",
+            "value": 500000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 600000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "short_term_investments": [
+          {
+            "status": "confirmed",
+            "value": 1000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1200000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "equity": [
+          {
+            "status": "confirmed",
+            "value": 4000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 4800000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "long_term_debt": [
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1800000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "short_term_debt": [
+          {
+            "status": "confirmed",
+            "value": 1000000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1200000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ],
+        "accounts_payable": [
+          {
+            "status": "confirmed",
+            "value": 1500000,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          {
+            "status": "confirmed",
+            "value": 1800000.0,
+            "sources": [
+              "ANNUAL"
+            ]
+          },
+          null
+        ]
+      }
+    }
+  },
+  "persons": [
+    {
+      "id": "borrower",
+      "name": "Учебная мастерская «Песочные часы»",
+      "kind": "ip",
+      "roles": [
+        "заёмщик"
+      ],
+      "identifier": {
+        "status": "confirmed",
+        "value": "900000000024",
+        "sources": [
+          "OFFER"
+        ]
+      },
+      "score": {
+        "status": "confirmed",
+        "value": 742,
+        "sources": [
+          "FIN-BKI"
+        ],
+        "as_of": "2026-11-16"
+      },
+      "score_max": 999
+    }
+  ]
+}

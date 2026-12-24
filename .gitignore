@@ -1,0 +1,14 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+node_modules/
