@@ -22,7 +22,9 @@ def template():
         'project': {'intro': None, 'maturity': None, 'repayment': None, 'interest': None,
                     'plan': [{'date': None, 'event': None}],
                     'budget': [{'title': None, 'items': [{'item': None, 'amount': None}]}],
-                    'budget_note': None},
+                    'budget_note': None, 'realization_date': None, 'issue_basis': {},
+                    'milestones': [], 'minimum_pct': None, 'minimum_months': None,
+                    'interest_at_repayment': None, 'purchase_terms': None, 'sale_pricing': None, 'estimate_check': None},
     }
 
 
@@ -231,18 +233,19 @@ def _rate(review, field):
     return ' / '.join(format(rate.normalize(), 'f').replace('.', ',') for rate in rates) + '% годовых'
 
 
-def _terms(p, rows, x, top, width, *, label_width=110):
+def _terms(p, rows, x, top, width, *, label_width=110, compact=False):
+    size, pad = (10, 2) if compact else (11, 4)
     rows = [(label, value) for label, value in rows if value]
     if not rows:
         return top
     for label, value in rows:
         p.rule(x, top, x + width)
         offset = label_width + 10 if label else 0
-        h1 = p.para(label, 0, None, label_width, 11, True, justify=False) if label else 0
-        h2 = p.para(value, 0, None, width - offset, 11, justify=False)
-        height = max(23, max(h1, h2) + 8)
-        _paragraph(p, label, x, top + 4, label_width, 11, True, GRAY)
-        _paragraph(p, value, x + offset, top + 4, width - offset, 11)
+        h1 = p.para(label, 0, None, label_width, size, True, justify=False) if label else 0
+        h2 = p.para(value, 0, None, width - offset, size, justify=False)
+        height = max(17 if compact else 23, max(h1, h2) + 2*pad)
+        _paragraph(p, label, x, top + pad, label_width, size, True, GRAY)
+        _paragraph(p, value, x + offset, top + pad, width - offset, size)
         top += height
     p.rule(x, top, x + width)
     return top
@@ -444,12 +447,13 @@ def _schedule_rows(rows):
 def project(p, review):
     from investor_exposure import payments
     values = review.get('project', {})
+    compact = len(values.get('milestones') or []) >= 5
     p.new('project', project_title(review), category='Финансирование')
     cover_fields = p.data['sections']['cover']['fields']
     source = p.data['sections']['project']
     source_fields = source['fields']
     intro = values.get('intro') or show(source_fields.get('purpose', {}))
-    top = _paragraph(p, intro, L, p.t, A, 12.5)
+    top = _paragraph(p, intro, L, p.t, A, 11 if compact else 12.5)
     sellers = _sellers(p.data)
     if sellers:
         top = _paragraph(p, 'Продавец: ' + ', '.join(map(_person_name, sellers)), L, top + 3, A, 11)
@@ -471,7 +475,7 @@ def project(p, review):
     if any(value for _, value in terms):
         count = len(review.get('exposure', {}).get('loans', []))
         top = _heading(p, 'Условия займов' if count > 1 else 'Условия займа', top + 12)
-        top = _terms(p, terms, L, top, A, label_width=132) + 12
+        top = _terms(p, terms, L, top, A, label_width=99 if compact else 132, compact=compact) + 10
     elif top > p.t:
         top += 12
     rows = payments(review)
@@ -483,7 +487,7 @@ def project(p, review):
         p.tab(['Период' if grouped else 'Дата', 'Основной долг', 'Проценты', 'Платёж'],
               [[label, *(rub(row[key]) for key in totals)] for label, row in displayed] +
               [['Всего', *(rub(value) for value in totals.values())]],
-              [109, (A-109)/3, (A-109)/3, (A-109)/3], nums=(1, 2, 3), size=10.4, pad=5, gap=16)
+              [109, (A-109)/3, (A-109)/3, (A-109)/3], nums=(1, 2, 3), size=10.4, pad=3 if compact else 5, gap=10 if compact else 16)
         top = p.t
         if grouped:
             top = _paragraph(p, 'Приведены суммы по календарным периодам. Полный график сохранён в материалах сделки.', L, top - 7, A, 9.5, color=GRAY) + 9
@@ -494,7 +498,7 @@ def project(p, review):
                 if known(row['event']) and show(row['period']).strip().casefold() != 'ближайшие платежи']
     if plan:
         top = _heading(p, 'Примерный график реализации проекта', top)
-        top = _terms(p, plan, L, top, A, label_width=132) + 12
+        top = _terms(p, plan, L, top, A, label_width=91 if values.get('milestones') else 132, compact=compact) + 10
     groups = _budget_groups(values.get('budget') or [])
     if not groups:
         source_rows = [dict(item=show(row['item']), amount=row['amount']['value']

@@ -11,7 +11,7 @@ from test_investor_exposure import MILLION_RUB_UNIT, RUBLE_UNIT
 from investor_end_data import EXCLUSIONS
 from investor_exposure import payments
 from investor_layout08 import build_current
-from investor_review24 import LAYOUT_VERSION, SECTIONS, empty, skeleton
+from investor_review24 import LAYOUT_VERSION, SECTIONS, empty, skeleton, infer_issue, prepare, reconcile_dates
 from investor_start24 import _schedule_rows, budget_review, rub, template as start_template
 from investor_summary import template
 from render_report import ReportError
@@ -290,3 +290,79 @@ class InvestorStartTests(unittest.TestCase):
         self.assertNotIn('Известные статьи 0', page2)
         self.assertIn('project.budget[0].items[0].amount', gaps)
 
+
+
+class InvestorTermsTests(unittest.TestCase):
+    def test_leap_year_and_no_ambiguous_day(self):
+        self.assertEqual(infer_issue(366000, 10, '2028-03-01', 200), '2028-02-28')
+        with self.assertRaises(ReportError):
+            infer_issue(366000, 10, '2028-03-01', 150)
+        with self.assertRaises(ReportError):
+            infer_issue(1, 1, '2028-03-01', .01)
+
+    def test_check_first_instalment_and_preserve_document_date(self):
+        per_day = 100
+        loan = dict(id='L', principal=per_day * 365 * 10, annual_rate_pct=10, issue_date='2027-01-03',
+                    payments=[dict(date='2027-01-05', interest=per_day * 3)])
+        form = dict(project={'issue_basis': {'L': 'inferred'}}, exposure={'loans': [loan]})
+        with self.assertRaisesRegex(ReportError, '2027-01-02'):
+            reconcile_dates(form)
+        form['project']['issue_basis']['L'] = 'actual'
+        result, gaps = prepare(form)
+        self.assertEqual(result, form)
+        self.assertIn('-100.00', gaps[0])
+        form['exposure']['loans'].append(dict(loan, id='M'))
+        with self.assertRaisesRegex(ReportError, 'issue_basis'):
+            prepare(form)
+
+    def test_terms_and_prices(self):
+        project = dict(minimum_pct=40, minimum_months=6, interest_at_repayment=True,
+                       budget=[dict(title='Purchase',items=[dict(amount=n) for n in (50, 150)])],
+                       purchase_terms=dict(group='Purchase', declared=200, source_id='S', scope='Два офиса входят в стоимость этажа.', seller_rate_pct=12),
+                       sale_pricing=dict(basis='borrower_plan', source_id='S', area=200, low=100000, high=130000),
+                       realization_date='2029-01-01',
+                       milestones=[dict(due='2029-01-01', code='sale'),
+                                   dict(due='2027-01-10', code='power_application',kw=50),
+                                   dict(due='2027-01-09', code='water_application')])
+        links = {'project':['S']}
+        form, gaps = prepare(dict(project=project, _sources=links))
+        self.assertFalse(gaps)
+        self.assertEqual(form['exposure']['target_value'],26000000)
+        self.assertIn('20–26',form['summary']['conclusion']['repayment'])
+        for low, high, expected in [(100000, 130000, '100 000–130 000'),
+                                    (100000.0, 130000.0, '100 000–130 000'),
+                                    (100000.5, 130000.25, '100 000,5–130 000,25')]:
+            variant = deepcopy(project)
+            variant['sale_pricing'].update(low=low, high=high)
+            checked, _ = prepare(dict(project=variant, _sources=links))
+            self.assertIn('Цена за м² — ' + expected + ' ₽', checked['summary']['conclusion']['repayment'])
+        self.assertIn('Не менее 40%',form['project']['repayment'])
+        self.assertIn('12% годовых',form['project']['budget_note'])
+        self.assertIn('водоотведения',form['project']['plan'][0]['event'])
+        self.assertIn('50 кВт',form['project']['plan'][1]['event'])
+        self.assertNotIn('plan',project)
+        for key, change in [('purchase_terms',dict(declared=250)), ('purchase_terms',dict(group='Other')),
+                            ('sale_pricing',dict(basis='opinion')), ('sale_pricing',dict(source_id='missing'))]:
+            variant = deepcopy(project)
+            variant[key].update(change)
+            with self.assertRaises(ReportError):
+                prepare(dict(project=variant, _sources=links))
+        with self.assertRaises(ReportError):
+            prepare(dict(project=project,_sources=links,exposure={'target_value': 1}))
+        with self.assertRaises(ReportError):
+            prepare(dict(project=dict(project, realization_date='2028-01-01')))
+
+    def test_reject_shorthand(self):
+        for label in ('Подача на воду', 'Документы на 45 кВт', 'ACT/ACT'):
+            with self.assertRaises(ReportError):
+                prepare(dict(project=dict(plan=[dict(event=label)])))
+
+    def test_isolate_cost_discrepancy(self):
+        from investor_review24 import estimate_check
+        project = dict(budget=[dict(title='Works', items=[dict(amount=n) for n in (800, 200)])],
+                       estimate_check=dict(group='Works', declared=1000, lines={'A':800,'B':200,'C':70}))
+        self.assertEqual(estimate_check(project)['difference_rub'],70)
+        self.assertTrue(prepare({'project': project})[1])
+        project['estimate_check']['declared'] = 1070
+        with self.assertRaises(ReportError):
+            estimate_check(project)

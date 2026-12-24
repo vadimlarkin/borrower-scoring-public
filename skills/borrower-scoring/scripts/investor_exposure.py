@@ -6,16 +6,17 @@ optional overdue rate, and the complete sourced schedule of principal and
 interest instalments. All money is in roubles, including explicit zero
 instalment components. The final principal sum must match the issue amount.
 Month dates are the monthly chart anchors, starting at the first issuance and
-extending through the final payment. They make the interpolation convention
-explicit, including irregular calendar month ends. Between payments the
-interest component of that payment accrues linearly on this axis.
+extending through the final payment. They locate dates on the chart only.
+Between payments simple interest accrues ACT/ACT on outstanding principal
+from the day after issuance or the preceding payment. On a scheduled payment
+date the contractual interest amount takes precedence.
 
 The no-payment scenarios use the first scheduled interest amount, then accrue
 simple interest ACT/ACT on the original principal from the next calendar day,
 independently for each loan. No contractual penalty, fee or capitalization
 is assumed. The regular rate and increased rate are independently optional;
 the respective aggregate scenario is omitted if any required rate is unknown.
-The valuation kind distinguishes market value and planned project revenue.
+Market value and planned project revenue can also be displayed simultaneously.
 """
 from bisect import bisect_right
 from calendar import isleap
@@ -32,6 +33,7 @@ MILLION = Decimal(1000000)
 INK, GRAY, DARK = '#202932', '#526577', '#143854'
 PANEL, GRID = '#EAF4FF', '#D6E2ED'
 PLAN, PLEDGE, FLAT, LATE = '#345BD9', '#248462', '#EDB000', '#E05C18'
+TARGET = '#8053AA'
 TARGET_LABEL = 'Плановая выручка от проекта'
 
 
@@ -42,6 +44,7 @@ def template():
                    'payments': [{'date': None, 'principal': None, 'interest': None}]}],
         'pledge_value': None,
         'valuation': {'kind': None, 'label': None, 'chart_label': None, 'value': None},
+        'target_value': None,
         'month_dates': [],
     }
 
@@ -85,7 +88,7 @@ def _text(value, path):
 
 
 def _read(review):
-    raw = _mapping(review.get('exposure', {}), ('loans', 'pledge_value', 'valuation', 'month_dates'), 'exposure')
+    raw = _mapping(review.get('exposure', {}), ('loans', 'pledge_value', 'valuation', 'target_value', 'month_dates'), 'exposure')
     gaps = []
 
     def req(obj, field, path, convert):
@@ -143,15 +146,22 @@ def _read(review):
                            'elevated': elevated, 'payments': rows})
     pledge = req(raw, 'pledge_value', 'exposure', lambda v, p: _amount(v, p, positive=True))
     valuation = _mapping(raw.get('valuation', {}), ('kind', 'label', 'chart_label', 'value'), 'exposure.valuation')
-    value = req(valuation, 'value', 'exposure.valuation', lambda v, p: _amount(v, p, positive=True))
-    kind = req(valuation, 'kind', 'exposure.valuation', _text)
-    if kind is not None and kind not in ('market', 'target'):
-        raise ReportError('exposure.valuation.kind: market или target')
-    if kind == 'target':
-        label = chart_label = TARGET_LABEL
+    target = _amount(raw.get('target_value'), 'exposure.target_value', positive=True)
+    if target is not None and not any(v is not None for v in valuation.values()):
+        value = kind = label = chart_label = None
     else:
-        label = req(valuation, 'label', 'exposure.valuation', _text)
-        chart_label = req(valuation, 'chart_label', 'exposure.valuation', _text)
+        value = req(valuation, 'value', 'exposure.valuation', lambda v, p: _amount(v, p, positive=True))
+        kind = req(valuation, 'kind', 'exposure.valuation', _text)
+        if kind is not None and kind not in ('market', 'target'):
+            raise ReportError('exposure.valuation.kind: market или target')
+        if kind == 'target':
+            label = chart_label = TARGET_LABEL
+            same_amount(value, target, 'Плановая выручка от проекта')
+            value = value if value is not None else target
+            target = None
+        else:
+            label = req(valuation, 'label', 'exposure.valuation', _text)
+            chart_label = req(valuation, 'chart_label', 'exposure.valuation', _text)
     anchors = raw.get('month_dates', [])
     if not isinstance(anchors, list):
         raise ReportError('exposure.month_dates: нужен список дат')
@@ -163,7 +173,7 @@ def _read(review):
     if any(a >= b or (b.year-a.year)*12+b.month-a.month != 1 for a, b in zip(anchors, anchors[1:])):
         raise ReportError('exposure.month_dates: нужны даты последовательных календарных месяцев')
     model = {'loans': normalized, 'pledge': pledge, 'valuation': value, 'kind': kind,
-             'label': label, 'chart_label': chart_label, 'anchors': anchors}
+             'label': label, 'chart_label': chart_label, 'target': target, 'anchors': anchors}
     if _complete_schedule(model) and len(anchors) >= 2:
         start = min(loan['issue'] for loan in normalized)
         horizon = max(loan['payments'][-1][0] for loan in normalized)
@@ -323,36 +333,41 @@ def _position(anchors, stamp):
     return Decimal(index)+Decimal((stamp-anchors[index]).days)/Decimal((anchors[index+1]-anchors[index]).days)
 
 
-def _scheduled(loan, anchors, stamp, after):
+def _scheduled(loan, stamp, after):
     if stamp < loan['issue']:
         return ZERO, ZERO
     balance = loan['principal']
     previous = loan['issue']
     for due, principal, interest in loan['payments']:
-        if stamp < due or stamp == due and not after:
-            fraction = (_position(anchors, stamp)-_position(anchors, previous))/(
-                _position(anchors, due)-_position(anchors, previous))
-            return balance, balance+interest*fraction
+        if stamp < due:
+            accrued = balance*loan['base']/100*_year_fraction(previous, stamp)
+            return balance, balance+accrued
+        if stamp == due and not after:
+            return balance, balance+interest
         balance -= principal
         previous = due
     return balance, balance
 
 
 def _year_fraction(start, end):
-    """Actual/Actual, starting on the day following the first missed payment."""
+    """Actual/Actual from the following day through the end date, inclusive."""
     total = ZERO
+    if end <= start:
+        return total
     current = start+timedelta(days=1)
     while current <= end:
         segment_end = min(end, date(current.year, 12, 31))
         total += Decimal((segment_end-current).days+1)/Decimal(366 if isleap(current.year) else 365)
+        if segment_end == end:
+            break
         current = segment_end+timedelta(days=1)
     return total
 
 
-def _unpaid(loan, anchors, stamp, high):
+def _unpaid(loan, stamp, high):
     due, _, interest = loan['payments'][0]
     if stamp <= due:
-        return _scheduled(loan, anchors, stamp, False)[1]
+        return _scheduled(loan, stamp, False)[1]
     rate = loan['elevated'] if high else loan['base']
     if rate is None:
         return None
@@ -363,7 +378,7 @@ def calculate(review):
     """Return the deterministic table and chart series. Amounts are Decimal roubles."""
     model, _ = _read(review)
     anchors = model['anchors']
-    if not _complete_schedule(model) or len(anchors) < 2:
+    if not _complete_schedule(model) or len(anchors) < 2 or any(loan['base'] is None for loan in model['loans']):
         return None
     loans = model['loans']
     start = anchors[0]
@@ -377,13 +392,13 @@ def calculate(review):
     schedule, rows = [], []
     def snapshot(stamp, after, before_issue=False):
         active = [loan for loan in loans if not before_issue or loan['issue'] != stamp]
-        balances = [_scheduled(loan, anchors, stamp, after) for loan in active]
+        balances = [_scheduled(loan, stamp, after) for loan in active]
         return {'date': stamp, 'month': _position(anchors, stamp), 'after': after,
                 'principal': sum((principal for principal, _ in balances), ZERO),
                 'debt': sum((debt for _, debt in balances), ZERO),
-                'flat': sum((_unpaid(loan, anchors, stamp, False) for loan in active), ZERO)
+                'flat': sum((_unpaid(loan, stamp, False) for loan in active), ZERO)
                 if show_flat else None,
-                'late': sum((_unpaid(loan, anchors, stamp, True) for loan in active), ZERO)
+                'late': sum((_unpaid(loan, stamp, True) for loan in active), ZERO)
                 if show_late else None}
 
     for stamp in dates:
@@ -466,7 +481,8 @@ def _cards(p, model, top, principal=None, principal_label=None):
     items = [(principal_label or ('Сумма займа' if len(model['loans']) == 1 else 'Сумма займов'), _principal_fmt(total)),
              ('Залоговая стоимость', _principal_fmt(model['pledge'])),
              (model['label'] or ('Рыночная стоимость' if model['kind'] == 'market' else TARGET_LABEL),
-              _principal_fmt(model['valuation']) if model['kind'] is not None else '')]
+              _principal_fmt(model['valuation']) if model['kind'] is not None else ''),
+             (TARGET_LABEL, _principal_fmt(model['target']))]
     items = [(label, amount) for label, amount in items if amount]
     if not items:
         return top
@@ -474,7 +490,18 @@ def _cards(p, model, top, principal=None, principal_label=None):
     for index, (label, amount) in enumerate(items):
         x = L+index*(width+8)
         p.rect(x, top, width, 63, PANEL)
-        _label(p, label, x+10, top+19, width-20, 10.5, True, DARK)
+        if len(items) == 4 and p.stringWidth(label, 'BodyBold', 8) > width-20:
+            size = 10
+            lines = _wrap(p, label, size, True, width-20)
+            if len(lines) > 2:
+                size = 8
+                lines = _wrap(p, label, size, True, width-20)
+            if len(lines) > 2:
+                raise ReportError('Подпись на странице 3 не помещается: '+label)
+            for i, line in enumerate(lines):
+                _label(p, line, x+10, top+16+i*10, width-20, size, True, DARK)
+        else:
+            _label(p, label, x+10, top+19, width-20, 10.5, True, DARK)
         _label(p, amount+' млн ₽', x+10, top+48, width-20, 17, True, DARK)
     return top+63
 
@@ -558,16 +585,17 @@ def _notes(calculation):
         lines.append((text+' Жёлтая линия показывает долг при сохранении '+usual+'.', False))
     elif all_regular:
         lines.append(('Жёлтая линия показывает долг при сохранении обычной ставки.', False))
-    lines.append(('Синяя линия — долг по графикам. Между платежами проценты распределены равномерно.'+
-                  (' После пропуска проценты начисляются по дням на основной долг, без штрафов.' if all_regular else ''), False))
+    lines.append(('По графику проценты между платежами начисляются по дням на остаток основного долга. '
+                  'В даты выплат учтены договорные суммы.'+
+                  (' После пропуска проценты начисляются на основной долг без штрафов.' if all_regular else ''), False))
     return lines
 
 
-def _wrap(p, text, size, bold):
+def _wrap(p, text, size, bold, width=A):
     result, current = [], ''
     for word in text.split():
         trial = (current+' '+word).strip()
-        if p.stringWidth(trial, 'BodyBold' if bold else 'Body', size) > A and current:
+        if p.stringWidth(trial, 'BodyBold' if bold else 'Body', size) > width and current:
             result.append(current)
             current = word
         else:
@@ -582,7 +610,12 @@ def _chart(p, calculation, model, top):
     series = calculation['series']
     has_flat = series[-1]['flat'] is not None
     has_late = series[-1]['late'] is not None
-    has_value = model['valuation'] is not None and model['kind'] is not None and model['chart_label'] is not None
+    value_lines = []
+    if model['valuation'] is not None and model['kind'] is not None and model['chart_label'] is not None:
+        value_lines.append((model['valuation'], model['chart_label'], DARK, (5, 3),
+                            2 if model['target'] is not None else 1.2))
+    if model['target'] is not None:
+        value_lines.append((model['target'], TARGET_LABEL, TARGET, (2, 4), 1.2))
     legend = [(36,'Долг по графику',PLAN,()), (162,'Основной долг',GRAY,(3,2))]
     if model['pledge'] is not None:
         legend.append((285,'Залог',PLEDGE,()))
@@ -617,7 +650,7 @@ def _chart(p, calculation, model, top):
         raise ReportError('Таблица и график выплат не помещаются на третьей странице')
     xl, xr = 68, 489
     max_value = max([v for row in series for k in ('debt','flat','late') if (v := row[k]) is not None]+
-                    [v for v in (model['pledge'], model['valuation'] if has_value else None) if v is not None])
+                    [v for v in (model['pledge'], *(line[0] for line in value_lines)) if v is not None])
     if max_value <= 0:
         return
     x = lambda month: xl+(xr-xl)*float(month/calculation['end_month'])
@@ -652,21 +685,39 @@ def _chart(p, calculation, model, top):
         _center(p,label,x(month),bottom+16,9.5,color=GRAY)
     p.lab('мес.',R-5,bottom+16,9.5,color=GRAY,right=True)
     label_positions = []
-    if has_value:
-        yy=y(model['valuation'])
-        _line(p,xl,yy,xr,yy,DARK,1.2,(5,3))
-        _label(p,model['chart_label'],xl,yy-10,xr-xl,10.8,True,DARK)
-        label_positions.append((yy,_fmt(model['valuation']),DARK))
+    value_label_y = []
+    if model['pledge'] is not None:
+        yy = y(model['pledge'])
+        coincident = any(model['pledge'] == line[0] for line in value_lines)
+        _line(p, xl, yy, xr, yy, PLEDGE, 2.8 if coincident else 2)
+    for value, label, color, dash, width in value_lines:
+        yy = y(value)
+        _line(p, xl, yy, xr, yy, color, width, dash)
+        baseline = yy-10
+        label_x, label_width, right = xl, xr-xl, False
+        if value_label_y and abs(baseline-value_label_y[0]) < 14:
+            remaining = xr-xl-p.stringWidth(value_lines[0][1], 'BodyBold', 10.8)-14
+            if p.stringWidth(label, 'BodyBold', 8) <= remaining:
+                # Close or identical values can share the space above both lines.
+                baseline = min(baseline, value_label_y[0])
+                label_x, label_width, right = xr, remaining, True
+            else:
+                baseline = max(yy+15, value_label_y[0]+14)
+                if baseline > bottom-3:
+                    baseline = min(yy-10, value_label_y[0]-14)
+        _label(p, label, label_x, baseline, label_width, 10.8, True, color, right=right)
+        value_label_y.append(baseline)
+        label_positions.append((yy, _fmt(value), color))
     if model['pledge'] is not None:
         yy=y(model['pledge'])
-        _line(p,xl,yy,xr,yy,PLEDGE,2)
         text='Залоговая стоимость'
         text_width=p.stringWidth(text,'BodyBold',10)
         for label_x in (xl+13, xl+90, xl+170, xl+250):
-            for label_y in (min(bottom-5,yy+15), max(graph_top+12,yy-7)):
+            for label_y in (min(bottom-5,yy+15), max(graph_top+12,yy-7), min(bottom-5,yy+30)):
                 near=[y(point[key]) for point in series for key in ('debt','flat','late')
                       if point[key] is not None and label_x-10 <= x(point['month']) <= label_x+text_width+10]
-                if all(not label_y-13 < value < label_y+3 for value in near):
+                if all(not label_y-13 < value < label_y+3 for value in near) and all(
+                        abs(label_y-baseline) >= 13 for baseline in value_label_y):
                     p.lab(text,label_x,label_y,10,True,PLEDGE)
                     break
             else:
@@ -712,6 +763,13 @@ def _chart(p, calculation, model, top):
             else:
                 xx_label=xx+(-9 if len(plotted)%2 else 13)
             mark_y=max(graph_top+10,yy-offset)
+            value_levels = [y(line[0]) for line in value_lines]
+            for candidate in (mark_y, mark_y+13, mark_y-13, mark_y+26, mark_y-26):
+                if (graph_top+10 <= candidate <= yy-10 and
+                        all(not candidate-10 < level < candidate+3 for level in value_levels) and
+                        all(abs(candidate-baseline) >= 13 for baseline in value_label_y)):
+                    mark_y = candidate
+                    break
             _line(p,xx,mark_y+4,xx,yy-4,'#C06625',.8,(2,2))
             _center(p,label,xx_label,mark_y,9,True,'#A24A13')
     positions=[]

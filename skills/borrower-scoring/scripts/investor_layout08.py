@@ -125,11 +125,12 @@ def build_current(data, base_dir, *, final=False, review=None):
 
     data = deepcopy(data)
     validate_images(data, base_dir)
-    review = review or empty()
+    from investor_review24 import prepare
+    review, term_gaps = prepare(review or empty())
     p = InvestorPages(data, load_assets(), image_reader=content_image)
     p.report24 = p.layout08 = True
     p.seven = review
-    p.gaps = []
+    p.gaps = term_gaps
     for module in (investor_start24, investor_exposure, investor_gallery, investor_summary):
         p.gaps.extend(module.validate(review, data) or [])
     if final and p.gaps:

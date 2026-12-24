@@ -8,7 +8,7 @@ import test_investor_pdf as sample
 if sample.HAS_PDF:
     from pypdf import PdfReader
     from investor_pdf import InvestorPages
-    from investor_summary import _deadline_display_rows, _model, render, template, validate
+    from investor_summary import _deadline_display_rows, _model, debt_load, render, template, validate
     from render_report import ReportError, load_assets
 
 
@@ -83,6 +83,81 @@ class SummaryTests(unittest.TestCase):
         self.assertIsNone(model['flow']['out']['other'])
         a,_=[sample.words(page.extract_text()) for page in self.pages()]
         self.assertNotIn('Нет 01.10.2026',a)
+
+    def test_realization_load_uses_strict_sale_date_and_includes_final_payment(self):
+        self.review['project']={'realization_date':'2026-06-15'}
+        calendar = [('2026-06-01', 2), ('2026-06-15', 1), ('2026-09-01', 3), ('2026-10-01', 4)]
+        unit = 100_000
+        self.conclusion.update(completion_date='2026-06-15',payment_cutoff='2026-05-31', other_payments=[
+            dict(obligation_id='bank',date=day,amount=unit * count,label='Кредит',source_id='D01')
+            for day, count in calendar
+        ])
+        self.assertEqual(validate(self.review,self.data),[])
+        load=debt_load(self.review,self.data)
+        self.assertEqual(load['maturity'],'2026-09-01')
+        self.assertEqual(load['before_realization'],dict(investors=Decimal(3110000),other=Decimal(200000),
+                                                         total=Decimal(3310000)))
+        self.assertEqual(load['full_term'],dict(investors=Decimal(5210000),other=Decimal(1100000),
+                                               total=Decimal(6310000)))
+        _,page=self.pages()
+        text=sample.words(page.extract_text())
+        for expected in ('До реализации', '15.06.2026', 'За весь срок', '01.09.2026',
+                         'Новые инвесторы', 'Прочие обязательства', '3 310 000,00', '6 310 000,00'):
+            self.assertIn(expected,text)
+        self.assertNotIn('31.05.2026',text)
+
+    def test_realization_calendar_rejects_duplicate_and_replaces_estimated_principal(self):
+        self.review['project']={'realization_date':'2026-06-15'}
+        self.conclusion.pop('completion_date')
+        self.conclusion.pop('payment_cutoff')
+        unit = 100_000
+        bank=dict(obligation_id='bank',date='2026-06-01',amount=unit,label='Кредит',source_id='D01')
+        private=dict(obligation_id='CONTRACT',date='2026-06-14',amount=unit * 11 // 2,label='Частный заём',source_id='CONTRACT')
+        self.conclusion['other_payments']=[bank, private]
+        self.assertEqual(validate(self.review,self.data),[])
+        load=debt_load(self.review,self.data)
+        self.assertEqual(load['before_realization']['other'],Decimal(650000))
+        self.assertEqual(load['full_term']['other'],Decimal(650000))
+        for duplicate in (dict(bank,label='Дубликат'), dict(bank,obligation_id='second'),
+                          dict(bank,obligation_id='loan-1'),dict(private,obligation_id='private')):
+            with self.subTest(duplicate=duplicate),self.assertRaises(ReportError):
+                self.conclusion['other_payments']=[bank,private,duplicate]
+                validate(self.review,self.data)
+        self.conclusion['other_payments']=[bank,dict(private,amount=unit * 5 - 1)]
+        with self.assertRaises(ReportError):
+            validate(self.review,self.data)
+        self.conclusion['other_payments']=[]
+        self.conclusion['completion_date']='2026-06-14'
+        with self.assertRaises(ReportError):
+            validate(self.review,self.data)
+
+    def test_realization_zero_is_known_and_incomplete_schedule_stays_unknown(self):
+        self.review['project']={'realization_date':'2026-06-01'}
+        self.conclusion['completion_date']=None
+        self.conclusion['payment_cutoff']=None
+        self.conclusion['before_completion']=None
+        self.assertEqual(validate(self.review,self.data),[])
+        load=debt_load(self.review,self.data)
+        self.assertEqual(load['before_realization'],dict(investors=Decimal(0),other=Decimal(0),total=Decimal(0)))
+        self.review['exposure']['loans'][0]['payments'][0]['interest']=None
+        self.assertIn('Нет согласованного графика выплат инвесторам',validate(self.review,self.data))
+        load=debt_load(self.review,self.data)
+        self.assertIsNone(load['before_realization']['total'])
+        self.assertIsNone(load['full_term']['total'])
+
+    def test_realization_many_payments_fit_with_both_period_totals(self):
+        from test_investor_exposure import recurring_loan
+        self.review['exposure']=recurring_loan()['exposure']
+        self.review['project']={'realization_date':'2027-01-15'}
+        self.conclusion['completion_date']=None
+        self.conclusion['payment_cutoff']=None
+        self.assertEqual(validate(self.review,self.data),[])
+        self.assertEqual(debt_load(self.review,self.data)['full_term']['total'],Decimal(3200000))
+        _,page=self.pages()
+        text=sample.words(page.extract_text())
+        self.assertIn('3 200 000,00',text)
+        self.assertIn('15.01.2028',text)
+        self.assertIn('05',text)
 
     def test_twenty_four_dates_keep_exact_sum_and_private_debt_separate(self):
         from test_investor_exposure import recurring_loan

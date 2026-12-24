@@ -134,6 +134,11 @@ def build(pdf, directory, *, seed=None, answers=None, previous=None, final=False
                                                'answers_sha256', 'input_sha256', 'publication_sha256')},
             'final_blockers': result['final_blockers'],
         }
+        if not legacy:
+            from investor_review24 import reconciliation
+            audit = reconciliation(seven)
+            if audit is not None:
+                proof['reconciliation'] = audit
         staged[1].write_text(json.dumps(proof, ensure_ascii=False, sort_keys=True, indent=2) + '\n',
                              encoding='utf-8')
         if (fields.is_symlink() or fields.exists() != (fields in inputs)

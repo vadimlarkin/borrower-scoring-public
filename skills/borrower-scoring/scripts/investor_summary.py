@@ -214,7 +214,7 @@ def _deadline_rows(review, conclusion, private, available, gaps):
     seen = set()
     for row in _records(conclusion,'other_payments'):
         path = 'summary.conclusion.other_payments[]'
-        shape(row,('date','label','amount','source_id'),path,gaps)
+        shape(row,('date','label','amount','source_id'),path,gaps,optional=('obligation_id',))
         stamp = iso(row.get('date'),path+'.date',gaps)
         value = datum(row,'amount',path,gaps)
         words(row.get('label'),path+'.label',gaps)
@@ -234,15 +234,102 @@ def _deadline_rows(review, conclusion, private, available, gaps):
     return sorted(rows,key=lambda row:row['date']), cutoff, bool(schedule)
 
 
+def _realization_date(review, conclusion, gaps):
+    project = review.get('project', {})
+    if not isinstance(project, dict):
+        raise ReportError('project: нужен объект')
+    raw = project.get('realization_date')
+    if raw is None:
+        return None
+    realization = iso(raw, 'project.realization_date', gaps)
+    if conclusion.get('completion_date') is not None:
+        completion = iso(conclusion['completion_date'], 'summary.conclusion.completion_date', gaps)
+        if completion != realization:
+            raise ReportError('Даты реализации проекта на страницах 2 и 7 расходятся')
+    if conclusion.get('payment_cutoff') is not None:
+        iso(conclusion['payment_cutoff'], 'summary.conclusion.payment_cutoff', gaps)
+    return realization
+
+
+def _realization_calendar(review, conclusion, private, available, gaps, realization):
+    schedule = payments(review)
+    maturity = date.fromisoformat(schedule[-1]['date']) if schedule else None
+    if maturity is None:
+        gaps.append('Нет согласованного графика выплат инвесторам')
+    rows = [{'date': row['date'], 'label': 'Платежи инвесторам', 'amount': row['total'], 'kind': 'investor'}
+            for row in schedule]
+    investor_ids = {loan.get('id') for loan in review.get('exposure', {}).get('loans', [])}
+    private_sources = {row['contract_source'] for row in private}
+    other_complete = 'other_payments' in conclusion
+    explicit = {}
+    seen = set()
+    evidence = set()
+    for row in _records(conclusion, 'other_payments'):
+        path = 'summary.conclusion.other_payments[]'
+        count = len(gaps)
+        shape(row, ('date', 'label', 'amount', 'source_id', 'obligation_id'), path, gaps)
+        stamp = iso(row.get('date'), path+'.date', gaps)
+        value = datum(row, 'amount', path, gaps)
+        for key in ('label', 'source_id', 'obligation_id'):
+            words(row.get(key), path+'.'+key, gaps)
+        source = row.get('source_id')
+        identifier = row.get('obligation_id')
+        _source(source, available, path+'.source_id')
+        if len(gaps) != count:
+            other_complete = False
+            continue
+        if identifier in investor_ids:
+            raise ReportError(path+': платёж по новому займу уже учтён в договорном графике')
+        if source in private_sources and identifier != source:
+            raise ReportError(path+': повтор расчётного частного обязательства')
+        identity = (identifier, stamp)
+        if identity in seen:
+            raise ReportError(path+': объедините платежи одного обязательства на одну дату')
+        seen.add(identity)
+        duplicate = (source, stamp, value, ' '.join(row['label'].casefold().split()))
+        if duplicate in evidence:
+            raise ReportError(path+': повтор платежа')
+        evidence.add(duplicate)
+        rows.append({**row, 'amount': value, 'kind': 'other'})
+        explicit[identifier] = explicit.get(identifier, Decimal(0))+value
+
+    for row in private:
+        identifier = row['contract_source']
+        if identifier in explicit:
+            if explicit[identifier] < row['balance']:
+                raise ReportError('График расчётного частного займа не покрывает остаток основного долга')
+        else:
+            rows.append({'date': row['maturity'], 'label': 'Возврат займа '+row['contract'],
+                         'amount': row['balance'], 'kind': 'estimate', 'obligation_id': identifier})
+
+    def totals(selected, *, bounded):
+        if not bounded:
+            return dict(investors=None, other=None, total=None)
+        investors = sum((row['amount'] for row in selected if row['kind']=='investor'), Decimal(0)) if schedule else None
+        other = sum((row['amount'] for row in selected if row['kind']!='investor'), Decimal(0)) if other_complete else None
+        return dict(investors=investors, other=other, total=complete_sum([investors, other]))
+
+    before = [row for row in rows if date.fromisoformat(row['date']) < realization]
+    full = [row for row in rows if maturity is not None and date.fromisoformat(row['date']) <= maturity]
+    load = {'realization_date': realization.isoformat(), 'maturity': maturity.isoformat() if maturity else None,
+            'before_realization': totals(before, bounded=True), 'full_term': totals(full, bounded=maturity is not None)}
+    return load, sorted(rows,key=lambda row:row['date']), any(row['kind']=='estimate' for row in before+full)
+
+
 def _model(review,data=None):
     finance, conclusion = _sections(review)
     gaps = []
     shape(finance,template()['finance'],'summary.finance',gaps)
-    shape(conclusion,template()['conclusion'],'summary.conclusion',gaps)
+    if not isinstance(conclusion, dict):
+        raise ReportError('summary.conclusion: ожидается объект')
+    realization = _realization_date(review, conclusion, gaps)
+    legacy_dates = ('completion_date', 'payment_cutoff', 'before_completion')
+    required = tuple(key for key in template()['conclusion'] if not realization or key not in legacy_dates)
+    shape(conclusion,required,'summary.conclusion',gaps,optional=legacy_dates if realization else ())
     for key in ('intro','flow_intro','accounts','flows_note'):
         words(finance.get(key),'summary.finance.'+key,gaps)
     for key, _, _ in FACTORS:
-        words(conclusion.get(key),'summary.conclusion.'+key,gaps)
+        words(conclusion.get(key),'summary.conclusion.'+key,gaps,allow_none=bool(realization and key=='before_completion'))
     words(conclusion.get('payment_note'),'summary.conclusion.payment_note',gaps,allow_none=True)
     for text in _records(finance,'debt_notes'):
         words(text,'summary.finance.debt_notes[]',gaps)
@@ -260,7 +347,12 @@ def _model(review,data=None):
     obligations,bank = _obligations(finance,available,asof,gaps)
     private = _estimates(finance,obligations,bank,available,asof,gaps)
     flow = _flow(finance,gaps)
-    rows,cutoff,complete_schedule = _deadline_rows(review,conclusion,private,available,gaps)
+    load, has_estimate = None, False
+    if realization:
+        load, rows, has_estimate = _realization_calendar(review,conclusion,private,available,gaps,realization)
+        cutoff,complete_schedule = None,load['maturity'] is not None
+    else:
+        rows,cutoff,complete_schedule = _deadline_rows(review,conclusion,private,available,gaps)
     if data is not None:
         detailed = data['sections']['financial']
         equals(bank,_fact(detailed['current_debt']['bank_principal']),'Банковский основной долг')
@@ -269,11 +361,17 @@ def _model(review,data=None):
                                                     for fact in detailed['statements'][key]):
             gaps.append('Нет БФО организации')
     return {'finance':finance,'conclusion':conclusion,'obligations':obligations,'bank':bank,
-            'private':private,'flow':flow,'rows':rows,'cutoff':cutoff, 'complete_schedule':complete_schedule},list(dict.fromkeys(gaps))
+            'private':private,'flow':flow,'rows':rows,'cutoff':cutoff, 'complete_schedule':complete_schedule,
+            'debt_load':load, 'has_estimate':has_estimate},list(dict.fromkeys(gaps))
 
 
 def validate(review,data=None):
     return _model(review,data)[1]
+
+
+def debt_load(review, data=None):
+    """Return exact dated-load totals for the realization-date form, or None for legacy forms."""
+    return _model(review,data)[0]['debt_load']
 
 
 def titles(data,review):
@@ -565,7 +663,39 @@ def _deadline_display_rows(rows):
     return sorted(intervals+other,key=lambda row:row['date']), True
 
 
+def _realization_deadline(p, model, top, size):
+    load = model['debt_load']
+    conclusion = model['conclusion']
+    x, width = L+32, A-32
+    before, full = load['before_realization'], load['full_term']
+    headers = ('Датированные выплаты, ₽', 'До реализации\n'+day(load['realization_date'])+' (не включая)',
+               'За весь срок\n'+('по '+day(load['maturity'])+' включительно' if load['maturity'] else ''))
+    categories = (('investors', 'Новые инвесторы'), ('other', 'Прочие обязательства'), ('total', 'Итого'))
+    values = [[label+('*' if model['has_estimate'] and key!='investors' else ''),
+               _value(before[key]), _value(full[key])] for key, label in categories]
+    top = _rows(p, top, headers, values, [width*.36, width*.32, width*.32], size,
+                minimum=23, numeric=(1, 2), x=x, total_bold=True)+7
+    if conclusion.get('before_completion'):
+        top+=_paragraph(p,conclusion['before_completion'],x,top,width,size)+4
+    payment_note = conclusion.get('payment_note') or ''
+    if model['has_estimate']:
+        parts = []
+        if not _private_assumption_present(payment_note):
+            parts.append('Расчёт по известной выдаче и погашениям.')
+        if not re.search(r'без[^.!?]{0,80}процент',_normalized_prose(payment_note)):
+            parts.append('Без процентов по частным займам.')
+        if not _private_caveat_present(payment_note):
+            parts.append('Остаток не подтверждён.')
+        if parts:
+            top+=_paragraph(p,'* '+' '.join(parts),x,top,width,size-1,False,GRAY)+4
+    if payment_note:
+        top+=_paragraph(p,payment_note,x,top,width,size,True,DARK)+4
+    return top
+
+
 def _deadline(p,review,model,top,size):
+    if model['debt_load'] is not None:
+        return _realization_deadline(p,model,top,size)
     conclusion=model['conclusion']
     rows=model['rows']
     cutoff=model['cutoff']
@@ -637,6 +767,8 @@ def _conclusion_content(p,review,model,size):
         if index>1:
             p.rule(L,top+4,R,GRID,.65)
             top+=12
+        if key=='before_completion' and model['debt_load'] is not None:
+            title = 'Долговая нагрузка'
         top=_factor_header(p,index,title,ref,top,size)
         if key=='before_completion':
             top=_deadline(p,review,model,top,size)

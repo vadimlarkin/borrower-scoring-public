@@ -71,11 +71,15 @@ class ExposureTests(unittest.TestCase):
         self.assertEqual(exposure.validate(self.review), [])
         result = exposure.calculate(self.review)
         first, second, last = result['rows']
-        self.assertEqual(first['before'], Decimal(3054000))
+        # The second loan has 59 accrued days on the date of the first loan's payment.
+        other_interest = Decimal(180000)*59/365
+        self.assertAlmostEqual(first['before'], Decimal(3024000)+other_interest)
         self.assertEqual(first['payment'], Decimal(624000))
-        self.assertEqual(first['after'], Decimal(2430000))
-        self.assertEqual(first['coverage'], Decimal(70000))
+        self.assertAlmostEqual(first['after'], Decimal(2400000)+other_interest)
+        self.assertAlmostEqual(first['coverage'], Decimal(100000)-other_interest)
         self.assertEqual(second['payment'], Decimal(945000))
+        first_balance = Decimal(600000)
+        self.assertAlmostEqual(second['before'], first_balance+first_balance*Decimal('.12')*31/365+1845000)
         self.assertEqual(last['after'], 0)
         self.assertEqual(last['payment'], Decimal(1546500))
         points = {row['date']:row for row in result['series']}
@@ -86,6 +90,52 @@ class ExposureTests(unittest.TestCase):
         expected = Decimal(1200000)*Decimal('.12')*31/365
         self.assertAlmostEqual(points[date(2026,4,15)]['late']-points[date(2026,4,15)]['flat'], expected)
         self.assertEqual(sum(row['principal'] for row in exposure.payments(self.review)),Decimal(3000000))
+
+    def test_calendar_days_cross_leap_year_and_restart_on_remaining_principal(self):
+        raw = deepcopy(self.review)
+        original, repaid = 365_000, 100_000
+        first_coupon, last_coupon = 777, 1234
+        raw['exposure'].update(loans=[{'id': 'calendar', 'issue_date': '2027-12-29',
+            'principal': original, 'annual_rate_pct': 10, 'overdue_rate_pct': 20,
+            'payments': [{'date': '2028-02-29', 'principal': repaid, 'interest': first_coupon},
+                         {'date': '2028-04-15', 'principal': original-repaid, 'interest': last_coupon}]}],
+            month_dates=['2027-12-29', '2028-01-01', '2028-02-29', '2028-03-01', '2028-04-30'])
+        result = exposure.calculate(raw)
+        points = {(row['date'], row['after']): row for row in result['series']}
+        issue = points[date(2027,12,29), True]
+        self.assertEqual(issue['principal'], Decimal(365000))
+        self.assertEqual(issue['debt'], issue['principal'])
+        january = points[date(2028,1,1), True]
+        expected = 365000+Decimal(36500)*(Decimal(2)/365+Decimal(1)/366)
+        self.assertAlmostEqual(january['debt'], expected)
+        self.assertEqual(january['debt'], january['flat'])
+        self.assertEqual(january['debt'], january['late'])
+        due = points[date(2028,2,29), False]
+        self.assertEqual(due['debt'], Decimal(365777))
+        self.assertEqual(due['flat'], due['debt'])
+        self.assertEqual(due['late'], due['debt'])
+        self.assertEqual(points[date(2028,2,29), True]['debt'], Decimal(265000))
+        march = points[date(2028,3,1), True]
+        self.assertAlmostEqual(march['debt'], Decimal(265000)+Decimal(26500)/366)
+        self.assertAlmostEqual(march['flat'], Decimal(365777)+Decimal(36500)/366)
+        self.assertAlmostEqual(march['late'], Decimal(365777)+Decimal(73000)/366)
+        self.assertEqual(result['rows'][-1]['before'], Decimal(266234))
+        self.assertEqual(result['rows'][-1]['after'], Decimal(0))
+
+    def test_month_anchors_only_change_chart_coordinates(self):
+        before = exposure.calculate(self.review)
+        raw = deepcopy(self.review)
+        raw['exposure']['month_dates'] = ['2026-01-15', '2026-02-23', '2026-03-01', '2026-04-28',
+                                          '2026-05-01', '2026-06-30', '2026-07-26']
+        after = exposure.calculate(raw)
+        self.assertEqual(before['rows'], after['rows'])
+        stamp = date(2026,3,15)
+        for state in (False, True):
+            first = next(point for point in before['series'] if point['date']==stamp and point['after']==state)
+            second = next(point for point in after['series'] if point['date']==stamp and point['after']==state)
+            self.assertNotEqual(first['month'], second['month'])
+            self.assertEqual({key: first[key] for key in ('principal','debt','flat','late')},
+                             {key: second[key] for key in ('principal','debt','flat','late')})
 
     def test_target_label_is_fixed_in_card_and_chart(self):
         expected = 'Плановая выручка от проекта'
@@ -114,6 +164,38 @@ class ExposureTests(unittest.TestCase):
         self.assertNotIn('Плановая выручка от проекта', text)
         del raw['exposure']['valuation']['label']
         self.assertIn('Нет сведений: exposure.valuation.label', exposure.validate(raw))
+
+    def test_market_and_project_revenue_keep_both_card_and_chart_labels(self):
+        for target in (6000000, 4500000):
+            with self.subTest(target=target):
+                raw = deepcopy(self.review)
+                raw['exposure'].update(target_value=target)
+                raw['exposure']['valuation'].update(label='Оценка объекта', chart_label='Рыночная оценка')
+                self.assertEqual(exposure.validate(raw), [])
+                p, pdf = render(raw)
+                self.assertFalse(p.gaps)
+                text = ' '.join(pdf.pages[0].extract_text().split())
+                self.assertIn('Оценка объекта', text)
+                self.assertIn('Рыночная оценка', text)
+                self.assertEqual(text.count('Плановая выручка от проекта'), 2)
+                self.assertIn(f'4,50 {MILLION_RUB_UNIT}', text)
+                self.assertIn(f'{target/1000000:.2f}'.replace('.', ',')+' '+MILLION_RUB_UNIT, text)
+
+    def test_target_value_is_optional_amount_and_can_be_the_only_valuation(self):
+        raw = deepcopy(self.review)
+        del raw['exposure']['valuation']
+        raw['exposure']['target_value'] = 5500000
+        self.assertEqual(exposure.validate(raw), [])
+        _, pdf = render(raw)
+        text = ' '.join(pdf.pages[0].extract_text().split())
+        self.assertEqual(text.count('Плановая выручка от проекта'), 2)
+        self.assertIn(f'5,50 {MILLION_RUB_UNIT}', text)
+        self.assertNotIn('Рыночная стоимость', text)
+        for target in ('5500000', 0, -1):
+            with self.subTest(target=target):
+                raw['exposure']['target_value'] = target
+                with self.assertRaisesRegex(ReportError, 'exposure.target_value'):
+                    exposure.validate(raw)
 
     def test_scenario_legend_fits_distinct_and_common_rates(self):
         raw = deepcopy(self.review)
