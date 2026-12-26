@@ -84,6 +84,31 @@ class SummaryTests(unittest.TestCase):
         a,_=[sample.words(page.extract_text()) for page in self.pages()]
         self.assertNotIn('Нет 01.10.2026',a)
 
+    def test_distinct_disbursements_and_shared_payment_source(self):
+        self.data['sources'].extend([
+            dict(id='CONTRACT2', title='Второй учебный договор'),
+            dict(id='PAYMENT2', title='Второй учебный платёж'),
+        ])
+        first = self.finance['estimated_nonbank'][0]
+        second = dict(first, contract='Второй частный заём',
+                      contract_source='CONTRACT2', payment_source='PAYMENT2')
+        self.finance['estimated_nonbank'].append(second)
+        self.assertEqual(validate(self.review, self.data), [])
+        model, _ = _model(self.review, self.data)
+        self.assertEqual([row['balance'] for row in model['private']],
+                         [Decimal(500000), Decimal(500000)])
+        self.assertEqual([row['amount'] for row in model['rows']],
+                         [Decimal(3110000), Decimal(500000), Decimal(500000)])
+        finance, conclusion = [sample.words(page.extract_text()) for page in self.pages()]
+        self.assertIn('3 000 000,00', finance)
+        self.assertIn('4,11', conclusion)
+
+        second['payment_source'] = first['payment_source']
+        with self.assertRaisesRegex(ReportError, 'зачисление повторяется'):
+            validate(self.review, self.data)
+        with self.assertRaisesRegex(ReportError, 'зачисление повторяется'):
+            self.pages()
+
     def test_realization_load_uses_strict_sale_date_and_includes_final_payment(self):
         self.review['project']={'realization_date':'2026-06-15'}
         calendar = [('2026-06-01', 2), ('2026-06-15', 1), ('2026-09-01', 3), ('2026-10-01', 4)]

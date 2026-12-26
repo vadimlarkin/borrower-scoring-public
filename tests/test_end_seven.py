@@ -87,6 +87,22 @@ class EndValidationTests(unittest.TestCase):
     def test_exact_cents_and_documented_zero(self):
         self.assertEqual(validate_end(inputs()), [])
 
+    def test_require_separate_payment_evidence_for_each_contract(self):
+        data = scenario()
+        f, c = data['finance'], data['conclusion']
+        first = f['estimated_nonbank'][0]
+        second = dict(first, contract='Заём Б', contract_source='C', payment_source='D')
+        f['estimated_nonbank'].append(second)
+        links = dict(finance=['A', 'B', 'C', 'D'], conclusion=['A', 'B', 'C', 'D'])
+        # Two distinct operations may have the same date and amount.
+        self.assertEqual([row['balance'] for row in estimates(f, c, links, '2026-03-01')],
+                         [2500, 2500])
+        second['payment_source'] = first['payment_source']
+        with self.assertRaisesRegex(ReportError, 'зачисление повторяется'):
+            validate_end(data)
+        with self.assertRaisesRegex(ReportError, 'зачисление повторяется'):
+            estimates(f, c, links, '2026-03-01')
+
     def test_missing_fields_are_gaps_in_draft(self):
         self.assertEqual(validate_end({}), ['finance', 'conclusion'])
         data = inputs()

@@ -228,6 +228,8 @@ def estimates(finance, conclusion, links=None, as_of=None):
         name = row['contract'].strip().casefold()
         if name in seen or any(x['contract_source'] == row['contract_source'] for x in result):
             raise ReportError(key + ': договор повторяется')
+        if any(x['payment_source'] == row['payment_source'] for x in result):
+            raise ReportError(key + ': зачисление повторяется, проверьте основание каждого договора')
         seen.add(name)
         result.append(dict(row, balance=issued-repaid))
     return result
